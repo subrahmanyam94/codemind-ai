@@ -1,0 +1,80 @@
+import type { Severity } from "@/lib/types";
+
+export function PageHeader({
+  title,
+  description,
+  actions,
+}: {
+  title: string;
+  description: string;
+  actions?: React.ReactNode;
+}) {
+  return (
+    <header className="flex flex-col gap-4 border-b border-outline-variant pb-6 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-1">
+        <div className="flex flex-wrap items-center gap-3">
+          <h1 className="font-heading text-display-lg-mobile text-balance lg:text-headline-lg">{title}</h1>
+          <span
+            role="status"
+            className="inline-flex items-center gap-1.5 rounded-full border border-outline-variant bg-surface-container-high px-2.5 py-0.5 text-secondary"
+          >
+            <span className="size-1.5 rounded-full bg-secondary" aria-hidden="true" />
+            <span className="text-label-sm">Sample Data · Mock Preview</span>
+          </span>
+        </div>
+        <p className="text-pretty text-body-md text-on-surface-variant">{description}</p>
+      </div>
+      {actions ? <div className="flex shrink-0 items-center gap-3">{actions}</div> : null}
+    </header>
+  );
+}
+
+const SEVERITY_STYLES: Record<Severity, string> = {
+  Critical: "bg-error-container text-on-error-container",
+  High: "bg-warning-container text-on-warning-container",
+  Medium: "bg-info-container text-on-info-container",
+  Low: "bg-success-container text-on-success-container",
+};
+
+export const SEVERITY_TEXT: Record<Severity, string> = {
+  Critical: "text-error",
+  High: "text-warning",
+  Medium: "text-info",
+  Low: "text-success",
+};
+
+export function SeverityBadge({ severity, suffix }: { severity: Severity; suffix?: string }) {
+  return (
+    <span
+      className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-label-sm ${SEVERITY_STYLES[severity]}`}
+    >
+      {severity}
+      {suffix ? ` ${suffix}` : null}
+    </span>
+  );
+}
+
+export function InlineCode({ text, codeClassName = "text-primary" }: { text: string; codeClassName?: string }) {
+  const parts = text.split("`");
+  return (
+    <>
+      {parts.map((part, i) =>
+        i % 2 === 1 ? (
+          <code key={i} className={`font-mono text-mono-sm ${codeClassName}`}>
+            {part}
+          </code>
+        ) : (
+          <span key={i}>{part}</span>
+        ),
+      )}
+    </>
+  );
+}
+
+export const buttonPrimary =
+  "inline-flex items-center justify-center gap-2 rounded-sm bg-primary-container px-4 py-2 text-label-lg text-on-primary-container transition-colors duration-150 hover:bg-inverse-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary";
+
+export const buttonSecondary =
+  "inline-flex items-center justify-center gap-2 rounded-sm border border-outline-variant bg-surface-container px-4 py-2 text-label-lg text-on-surface transition-colors duration-150 hover:border-outline hover:bg-surface-container-high focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary";
+
+export const card = "rounded-md border border-outline-variant bg-surface-container-low";
