@@ -1,4 +1,5 @@
 import type { Severity } from "@/lib/types";
+import { USING_MOCK_DATA } from "@/lib/config";
 
 export function PageHeader({
   title,
@@ -13,34 +14,53 @@ export function PageHeader({
     <header className="flex flex-col gap-4 border-b border-outline-variant pb-6 sm:flex-row sm:items-center sm:justify-between">
       <div className="flex flex-col gap-1">
         <div className="flex flex-wrap items-center gap-3">
-          <h1 className="font-heading text-display-lg-mobile text-balance lg:text-headline-lg">{title}</h1>
+          <h1 className="font-heading text-display-lg-mobile text-balance lg:text-headline-lg">
+            {title}
+          </h1>
+
           <span
             role="status"
             className="inline-flex items-center gap-1.5 rounded-full border border-outline-variant bg-surface-container-high px-2.5 py-0.5 text-secondary"
           >
-            <span className="size-1.5 rounded-full bg-secondary" aria-hidden="true" />
-            <span className="text-label-sm">Sample Data · Mock Preview</span>
+            <span
+              className={`size-1.5 rounded-full ${USING_MOCK_DATA ? "bg-warning" : "bg-success"
+                }`}
+              aria-hidden="true"
+            />
+
+            <span className="text-label-sm">
+              {USING_MOCK_DATA
+                ? "Sample Data · Mock Preview"
+                : "Live Backend · API Connected"}
+            </span>
           </span>
         </div>
-        <p className="text-pretty text-body-md text-on-surface-variant">{description}</p>
+
+        <p className="text-pretty text-body-md text-on-surface-variant">
+          {description}
+        </p>
       </div>
-      {actions ? <div className="flex shrink-0 items-center gap-3">{actions}</div> : null}
+
+      {actions ? (
+        <div className="flex shrink-0 items-center gap-3">{actions}</div>
+      ) : null}
     </header>
   );
 }
 
+
 const SEVERITY_STYLES: Record<Severity, string> = {
-  Critical: "bg-error-container text-on-error-container",
-  High: "bg-warning-container text-on-warning-container",
-  Medium: "bg-info-container text-on-info-container",
-  Low: "bg-success-container text-on-success-container",
+  critical: "bg-error-container text-on-error-container",
+  high: "bg-warning-container text-on-warning-container",
+  medium: "bg-info-container text-on-info-container",
+  low: "bg-success-container text-on-success-container",
 };
 
 export const SEVERITY_TEXT: Record<Severity, string> = {
-  Critical: "text-error",
-  High: "text-warning",
-  Medium: "text-info",
-  Low: "text-success",
+  critical: "text-error",
+  high: "text-warning",
+  medium: "text-info",
+  low: "text-success",
 };
 
 export function SeverityBadge({ severity, suffix }: { severity: Severity; suffix?: string }) {

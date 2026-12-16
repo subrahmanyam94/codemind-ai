@@ -1,0 +1,42 @@
+{
+  "app": {
+    "[project]/app/_not-found/page": [
+      "static/media/4cf231d25563e07b-s.p.2874ccu1_u7jf.woff2",
+      "static/media/0764ac5602169016-s.p.3e08ior5wrhci.woff2",
+      "static/media/de6e71f3e1b49215-s.p.2s-4kwv_nqb0b.woff2"
+    ],
+    "[project]/app/memory/page": [
+      "static/media/4cf231d25563e07b-s.p.2874ccu1_u7jf.woff2",
+      "static/media/0764ac5602169016-s.p.3e08ior5wrhci.woff2",
+      "static/media/de6e71f3e1b49215-s.p.2s-4kwv_nqb0b.woff2"
+    ],
+    "[project]/app/page": [
+      "static/media/4cf231d25563e07b-s.p.2874ccu1_u7jf.woff2",
+      "static/media/0764ac5602169016-s.p.3e08ior5wrhci.woff2",
+      "static/media/de6e71f3e1b49215-s.p.2s-4kwv_nqb0b.woff2"
+    ],
+    "[project]/app/repositories/page": [
+      "static/media/4cf231d25563e07b-s.p.2874ccu1_u7jf.woff2",
+      "static/media/0764ac5602169016-s.p.3e08ior5wrhci.woff2",
+      "static/media/de6e71f3e1b49215-s.p.2s-4kwv_nqb0b.woff2"
+    ],
+    "[project]/app/review-code/page": [
+      "static/media/4cf231d25563e07b-s.p.2874ccu1_u7jf.woff2",
+      "static/media/0764ac5602169016-s.p.3e08ior5wrhci.woff2",
+      "static/media/de6e71f3e1b49215-s.p.2s-4kwv_nqb0b.woff2"
+    ],
+    "[project]/app/reviews/page": [
+      "static/media/4cf231d25563e07b-s.p.2874ccu1_u7jf.woff2",
+      "static/media/0764ac5602169016-s.p.3e08ior5wrhci.woff2",
+      "static/media/de6e71f3e1b49215-s.p.2s-4kwv_nqb0b.woff2"
+    ],
+    "[project]/app/settings/page": [
+      "static/media/4cf231d25563e07b-s.p.2874ccu1_u7jf.woff2",
+      "static/media/0764ac5602169016-s.p.3e08ior5wrhci.woff2",
+      "static/media/de6e71f3e1b49215-s.p.2s-4kwv_nqb0b.woff2"
+    ]
+  },
+  "appUsingSizeAdjust": true,
+  "pages": {},
+  "pagesUsingSizeAdjust": false
+}

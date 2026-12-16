@@ -158,10 +158,11 @@ venv/
 ENV/
 env.bak/
 venv.bak/
-
+.env.*
+!.env.example
 # Conda environments
 conda-meta/
-
+backend/.env
 # Spyder project settings
 .spyderproject
 .spyproject
@@ -221,3 +222,4 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+node_modules

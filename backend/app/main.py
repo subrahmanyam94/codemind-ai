@@ -1,0 +1,347 @@
+from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel, Field
+from app.groq_service import review_code
+import logging
+from app.hindsight_service import recall_memories, retain_memory
+
+app = FastAPI(
+    title="CodeMind AI",
+    description="AI-powered code review with persistent team memory",
+    version="1.0.0",
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:3000"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+class CodeReviewRequest(BaseModel):
+    code: str = Field(min_length=1, max_length=30000)
+    language: str = Field(min_length=1, max_length=50)
+    repository: str = Field(default="unknown", max_length=200)
+
+# Demonstration data.
+# These records are fictional and are not live GitHub or Hindsight data.
+
+metrics = {
+    "pullRequestsReviewed": 248,
+    "pullRequestsTrend": "+18% this month",
+    "issuesDetected": 573,
+    "criticalIssues": 12,
+    "connectedRepositories": 4,
+    "languages": 8,
+    "learnedConventions": 36,
+}
+
+repositories = [
+    {
+        "name": "acme/backend-api",
+        "languages": ["Python", "TypeScript"],
+        "status": "connected",
+        "lastActivity": "Updated 12 minutes ago",
+        "learnedRules": 14,
+    },
+    {
+        "name": "acme/frontend-app",
+        "languages": ["TypeScript", "JavaScript"],
+        "status": "connected",
+        "lastActivity": "Updated 35 minutes ago",
+        "learnedRules": 11,
+    },
+    {
+        "name": "acme/data-pipeline",
+        "languages": ["Python", "SQL"],
+        "status": "indexing",
+        "lastActivity": "Indexing in progress",
+        "learnedRules": 7,
+    },
+    {
+        "name": "acme/legacy-services",
+        "languages": ["Java", "Go"],
+        "status": "not_connected",
+        "lastActivity": "Not connected",
+        "learnedRules": 0,
+    },
+]
+
+reviews = [
+    {
+        "number": 142,
+        "title": "Add authentication middleware",
+        "author": "alex_dev",
+        "repository": "acme/backend-api",
+        "language": "Python",
+        "severity": "high",
+        "summary": "Potential security and validation issues",
+        "reviewedAgo": "12 minutes ago",
+        "findings": [
+            {
+                "location": "app/auth/middleware.py:42",
+                "severity": "high",
+                "message": "Authentication token expiration is not validated before accepting the request.",
+                "rule": "Security convention: Always validate token expiration.",
+            },
+            {
+                "location": "app/auth/middleware.py:67",
+                "severity": "medium",
+                "message": "Consider handling missing authorization headers explicitly.",
+                "rule": "Team convention: Return consistent authentication errors.",
+            },
+        ],
+    },
+    {
+        "number": 139,
+        "title": "Optimize dashboard data fetching",
+        "author": "sarah_codes",
+        "repository": "acme/frontend-app",
+        "language": "TypeScript",
+        "severity": "medium",
+        "summary": "Performance and code consistency suggestions",
+        "reviewedAgo": "1 hour ago",
+        "findings": [
+            {
+                "location": "src/hooks/useDashboard.ts:28",
+                "severity": "medium",
+                "message": "Multiple requests can be executed concurrently instead of sequentially.",
+                "rule": "Performance convention: Parallelize independent API requests.",
+            },
+            {
+                "location": "src/hooks/useDashboard.ts:51",
+                "severity": "low",
+                "message": "Consider defining an explicit return type for this hook.",
+                "rule": "TypeScript convention: Prefer explicit public return types.",
+            },
+        ],
+    },
+    {
+        "number": 136,
+        "title": "Fix database connection handling",
+        "author": "jordan_dev",
+        "repository": "acme/backend-api",
+        "language": "Python",
+        "severity": "critical",
+        "summary": "Potential resource leak",
+        "reviewedAgo": "3 hours ago",
+        "findings": [
+            {
+                "location": "app/database/connection.py:83",
+                "severity": "critical",
+                "message": "Database connections may remain open if an exception occurs.",
+                "rule": "Database convention: Always release resources using context managers.",
+            },
+        ],
+    },
+    {
+        "number": 131,
+        "title": "Improve data transformation pipeline",
+        "author": "morgan_ai",
+        "repository": "acme/data-pipeline",
+        "language": "Python",
+        "severity": "low",
+        "summary": "Minor maintainability improvements",
+        "reviewedAgo": "Yesterday",
+        "findings": [
+            {
+                "location": "pipeline/transform.py:19",
+                "severity": "low",
+                "message": "This transformation function could be split into smaller reusable functions.",
+                "rule": "Team convention: Keep transformation functions focused.",
+            },
+        ],
+    },
+]
+
+highlights = [
+    {
+        "scope": "TEAM-WIDE",
+        "confidence": 96,
+        "text": "Use structured logging instead of print statements in backend services.",
+    },
+    {
+        "scope": "PYTHON · BACKEND-API",
+        "confidence": 93,
+        "text": "Use context managers for database connections and file operations.",
+    },
+    {
+        "scope": "TYPESCRIPT · FRONTEND-APP",
+        "confidence": 91,
+        "text": "Prefer explicit interfaces for shared API response structures.",
+    },
+]
+
+memory = {
+    "conventions": [
+        {
+            "id": 1,
+            "category": "Code Quality",
+            "confidence": 96,
+            "title": "Structured logging",
+            "description": "Use structured logging instead of print statements in production backend services.",
+            "reinforcements": 24,
+        },
+        {
+            "id": 2,
+            "category": "Python",
+            "confidence": 94,
+            "title": "Context managers",
+            "description": "Use context managers to manage database connections, files, and other resources.",
+            "reinforcements": 19,
+        },
+        {
+            "id": 3,
+            "category": "TypeScript",
+            "confidence": 91,
+            "title": "Explicit API interfaces",
+            "description": "Define reusable TypeScript interfaces for shared API request and response structures.",
+            "reinforcements": 16,
+        },
+        {
+            "id": 4,
+            "category": "Security",
+            "confidence": 97,
+            "title": "Input validation",
+            "description": "Validate and sanitize external input at application boundaries.",
+            "reinforcements": 27,
+        },
+    ],
+    "repositoryMemories": [
+        {
+            "title": "Backend API conventions",
+            "scope": "acme/backend-api",
+            "description": "Prefer dependency injection for database access and keep route handlers thin.",
+        },
+        {
+            "title": "Frontend component conventions",
+            "scope": "acme/frontend-app",
+            "description": "Keep shared UI components reusable and use explicit prop types.",
+        },
+    ],
+    "languagePreferences": [
+        {
+            "title": "Python preferences",
+            "scope": "PYTHON",
+            "description": "Prefer type hints, descriptive function names, and focused functions.",
+        },
+        {
+            "title": "TypeScript preferences",
+            "scope": "TYPESCRIPT",
+            "description": "Prefer strict typing, interfaces for shared contracts, and avoid unnecessary any types.",
+        },
+        {
+            "title": "JavaScript preferences",
+            "scope": "JAVASCRIPT",
+            "description": "Prefer const by default and use async/await for asynchronous workflows.",
+        },
+    ],
+    "decisions": [
+        {
+            "pr": "PR #142 · backend-api",
+            "decision": "Accepted",
+            "impact": "Reinforced the team's authentication token validation convention.",
+        },
+        {
+            "pr": "PR #139 · frontend-app",
+            "decision": "Accepted",
+            "impact": "Strengthened the preference for explicit TypeScript return types.",
+        },
+        {
+            "pr": "PR #136 · backend-api",
+            "decision": "Modified",
+            "impact": "Updated the database resource-management recommendation.",
+        },
+    ],
+}
+
+
+@app.get("/")
+def root():
+    return {
+        "message": "CodeMind AI backend is running",
+        "status": "healthy",
+    }
+
+
+@app.get("/health")
+def health():
+    return {"status": "ok"}
+
+
+@app.get("/api/v1/metrics")
+def get_metrics():
+    return metrics
+
+
+@app.get("/api/v1/repositories")
+def get_repositories():
+    return repositories
+
+
+@app.get("/api/v1/reviews")
+def get_reviews():
+    return reviews
+
+
+@app.get("/api/v1/memory")
+def get_memory():
+    return memory
+
+
+@app.get("/api/v1/memory/highlights")
+def get_memory_highlights():
+    return highlights
+
+logger = logging.getLogger(__name__)
+
+
+@app.post("/api/v1/review-code")
+def create_code_review(request: CodeReviewRequest):
+    try:
+        # Step 1: Recall relevant team conventions
+        memories = recall_memories(
+            f"Relevant {request.language} coding conventions, "
+            f"best practices and previous review decisions "
+            f"for repository {request.repository}"
+        )
+
+        memory_context = "\n".join(memories)
+
+        # Step 2: Ask Groq to review using recalled memories
+        result = review_code(
+            code=request.code,
+            language=request.language,
+            repository=request.repository,
+            memory_context=memory_context,
+        )
+
+        # Step 3: Retain the review for future learning
+        retain_memory(
+            content=(
+                f"Repository: {request.repository}\n"
+                f"Language: {request.language}\n"
+                f"Review summary: {result.get('summary', '')}\n"
+                f"Findings: {result.get('findings', [])}"
+            ),
+            context="CodeMind AI code review result",
+        )
+
+        return {
+            "status": "success",
+            "model": "Groq",
+            "memory_used": bool(memories),
+            "memory_count": len(memories),
+            "review": result,
+        }
+
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+    except Exception:
+        logger.exception("AI code review with Hindsight failed")
+        raise HTTPException(
+            status_code=502,
+            detail="AI code review failed. Check backend logs.",
+        )
