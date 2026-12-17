@@ -377,13 +377,15 @@ async def create_code_review(
     user: dict = Depends(get_current_user),
 ):
     try:
-        memories = recall_memories(
+        memories = await run_in_threadpool(
+            recall_memories,
             user["id"],
             f"Approved coding conventions and developer-rejected review recommendations "
             f"for {request.language} in repository {request.repository}",
         )
         memory_context = "\n".join(memories)
-        result = review_code(
+        result = await run_in_threadpool(
+            review_code,
             code=request.code,
             language=request.language,
             repository=request.repository,
@@ -659,18 +661,18 @@ async def propose_file_fix(
 ):
     """Generate a proposed full-file fix for developer review; does not write to GitHub."""
     try:
+        memories = await run_in_threadpool(
+            recall_memories,
+            user["id"],
+            f"Approved conventions and rejected recommendations for {request.language} in {request.repository}",
+        )
         fixed_code = await run_in_threadpool(
             generate_file_fix,
             code=request.code,
             language=request.language,
             repository=request.repository,
             finding=request.finding,
-            memory_context="\n".join(
-                recall_memories(
-                    user["id"],
-                    f"Approved conventions and rejected recommendations for {request.language} in {request.repository}",
-                )
-            ),
+            memory_context="\n".join(memories),
         )
         return {
             "status": "success",
