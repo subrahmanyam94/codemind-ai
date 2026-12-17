@@ -33,10 +33,12 @@ class CodeReviewRequest(BaseModel):
 
 class RepositoryConnectRequest(BaseModel):
     url: str = Field(min_length=10, max_length=500)
+    github_token: str | None = Field(default=None, min_length=20, max_length=500)
 
 class RepositoryAnalysisRequest(BaseModel):
     url: str = Field(min_length=10, max_length=500)
     max_files: int = Field(default=8, ge=1, le=12)
+    github_token: str | None = Field(default=None, min_length=20, max_length=500)
 
 
 
@@ -432,6 +434,7 @@ async def analyze_repository(request: RepositoryAnalysisRequest):
         repository = await fetch_repository_sources(
             request.url,
             max_files=request.max_files,
+            github_token=request.github_token,
         )
 
         review_results = []
@@ -535,7 +538,7 @@ async def analyze_repository(request: RepositoryAnalysisRequest):
 
 @app.post("/api/v1/repositories/connect")
 async def connect_repository(request: RepositoryConnectRequest):
-    return await inspect_repository(request.url)
+    return await inspect_repository(request.url, request.github_token)
 
   
 
