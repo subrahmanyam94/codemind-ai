@@ -7,6 +7,8 @@ import { ConnectRepositoryForm } from "@/components/connect-repository-form";
 
 export const metadata: Metadata = { title: "Repositories" };
 
+export const dynamic = "force-dynamic";
+
 export default async function RepositoriesPage() {
   const repositories = await getServerRepositories();
 
