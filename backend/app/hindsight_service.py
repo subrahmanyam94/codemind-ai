@@ -18,7 +18,7 @@ def get_hindsight_client() -> Hindsight:
     api_key = os.getenv("HINDSIGHT_API_KEY")
     base_url = os.getenv(
         "HINDSIGHT_BASE_URL",
-        "https://api.hindsight.vectorize.io",
+        "https://api.hindsight.ai",
     )
 
     if not api_key:
