@@ -95,7 +95,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <div className="mt-8 flex flex-col gap-2 rounded-md border border-outline-variant bg-surface-container p-3.5">
           <div className="flex items-center justify-between gap-2">
             <span className="text-label-sm text-secondary">
-              {USING_MOCK_DATA ? "SAMPLE DATA MODE" : "LIVE BACKEND"}
+              {USING_MOCK_DATA ? "SAMPLE DATA MODE" : "API CONNECTED"}
             </span>
             <span
               className={`size-2 rounded-full ${USING_MOCK_DATA ? "bg-warning" : "bg-success"}`}
@@ -105,11 +105,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <p className="text-pretty text-body-sm text-on-surface-variant">
             {USING_MOCK_DATA
               ? "UI preview using realistic mock data. External services not connected."
-              : "Reading live data from the FastAPI backend."}
+              : "FastAPI is connected; dashboard and activity feeds currently use demonstration fixtures."}
           </p>
           <div className="flex items-center justify-between border-t border-outline-variant pt-1">
             <span className="font-mono text-mono-sm text-outline">FastAPI Client</span>
-            <span className="text-label-sm text-info">Ready</span>
+            <span className="text-label-sm text-info">Configured</span>
           </div>
         </div>
       </aside>
