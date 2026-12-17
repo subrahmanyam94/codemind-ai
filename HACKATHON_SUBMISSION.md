@@ -37,7 +37,7 @@ The Next.js proxy validates Supabase session claims. FastAPI independently verif
 
 Repository analysis is bounded to at most 12 selected files (8 by default), truncates files to 20,000 characters and adds bounded neighboring-file context. It is not whole-program static data-flow analysis. Private repository access requires a fine-grained GitHub token per request. AI fixes remain draft PRs and require human review. Memory is isolated per user, not per team workspace.
 
-The implementation code and migration are in the Supabase-auth branch. Live project provisioning, migration application, auth/RLS smoke tests, Hindsight bank verification and public deployment must be completed before describing the entire flow as live.
+The Supabase project has been provisioned in Mumbai and the user-scoped schema migration is applied. Backend unit tests, frontend ESLint and the Next.js production build pass in CI. Live signup/sign-in, two-account RLS isolation, OAuth, and Hindsight bank creation still need an end-to-end test with configured runtime secrets and redirect URLs. Public deployment and the demo video are not yet complete.
 
 ## Links
 
