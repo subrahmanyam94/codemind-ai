@@ -1,9 +1,51 @@
-
+import base64
 import re
+from urllib.parse import quote
+
 import httpx
 from fastapi import HTTPException
 
 GITHUB_API = "https://api.github.com"
+
+# Source files only. Generated output, dependencies, and binary assets are excluded.
+SUPPORTED_EXTENSIONS = {
+    ".py": "Python",
+    ".pyi": "Python",
+    ".js": "JavaScript",
+    ".jsx": "JavaScript",
+    ".ts": "TypeScript",
+    ".tsx": "TypeScript",
+    ".java": "Java",
+    ".go": "Go",
+    ".rs": "Rust",
+    ".rb": "Ruby",
+    ".php": "PHP",
+    ".cs": "C#",
+    ".cpp": "C++",
+    ".c": "C",
+    ".h": "C",
+    ".hpp": "C++",
+    ".swift": "Swift",
+    ".kt": "Kotlin",
+    ".kts": "Kotlin",
+    ".scala": "Scala",
+    ".sql": "SQL",
+    ".sh": "Shell",
+    ".bash": "Shell",
+    ".html": "HTML",
+    ".css": "CSS",
+    ".scss": "SCSS",
+    ".json": "JSON",
+    ".yaml": "YAML",
+    ".yml": "YAML",
+    ".toml": "TOML",
+}
+
+IGNORED_PARTS = {
+    "node_modules", ".git", ".next", "dist", "build", "coverage",
+    "vendor", "__pycache__", ".venv", "venv", "target", "out",
+    "storybook-static",
+}
 
 
 def parse_github_url(url: str) -> tuple[str, str]:
@@ -28,6 +70,44 @@ def parse_github_url(url: str) -> tuple[str, str]:
     return owner, repo
 
 
+def _language_for_path(path: str) -> str | None:
+    name = path.rsplit("/", 1)[-1]
+    if name.lower() in {"dockerfile", "makefile"}:
+        return "Dockerfile" if name.lower() == "dockerfile" else "Makefile"
+
+    dot = name.rfind(".")
+    if dot == -1:
+        return None
+    return SUPPORTED_EXTENSIONS.get(name[dot:].lower())
+
+
+def _is_candidate(path: str, size: int | None) -> bool:
+    parts = set(path.split("/"))
+    if parts & IGNORED_PARTS:
+        return False
+    if path.split("/")[-1].endswith((".min.js", ".min.css", ".map")):
+        return False
+    if size is not None and size > 200_000:
+        return False
+    return _language_for_path(path) is not None
+
+
+async def _get_json(client: httpx.AsyncClient, url: str, headers: dict):
+    response = await client.get(url, headers=headers)
+    if response.status_code == 404:
+        raise HTTPException(
+            status_code=404,
+            detail="Repository or requested GitHub resource was not found.",
+        )
+    if response.status_code == 403:
+        raise HTTPException(
+            status_code=429,
+            detail="GitHub API rate limit reached. Try again later.",
+        )
+    response.raise_for_status()
+    return response.json()
+
+
 async def inspect_repository(url: str):
     owner, repo = parse_github_url(url)
     headers = {
@@ -35,49 +115,25 @@ async def inspect_repository(url: str):
         "User-Agent": "CodeMind-AI",
     }
 
-    async with httpx.AsyncClient(
-        timeout=20,
-        follow_redirects=True,
-    ) as client:
-        response = await client.get(
-            f"{GITHUB_API}/repos/{owner}/{repo}",
-            headers=headers,
+    async with httpx.AsyncClient(timeout=25, follow_redirects=True) as client:
+        data = await _get_json(
+            client, f"{GITHUB_API}/repos/{owner}/{repo}", headers
         )
-
-        if response.status_code == 404:
-            raise HTTPException(
-                status_code=404,
-                detail="Repository not found or not publicly accessible.",
-            )
-
-        if response.status_code == 403:
-            raise HTTPException(
-                status_code=429,
-                detail="GitHub API rate limit reached. Try again later.",
-            )
-
-        response.raise_for_status()
-        data = response.json()
-
         if data.get("private"):
             raise HTTPException(
                 status_code=403,
                 detail="Private repositories require GitHub authentication.",
             )
 
-        languages_response = await client.get(
-            f"{GITHUB_API}/repos/{owner}/{repo}/languages",
-            headers=headers,
+        languages = await _get_json(
+            client, f"{GITHUB_API}/repos/{owner}/{repo}/languages", headers
         )
-        languages_response.raise_for_status()
-
-        tree_response = await client.get(
+        tree = await _get_json(
+            client,
             f"{GITHUB_API}/repos/{owner}/{repo}/git/trees/"
-            f"{data['default_branch']}?recursive=1",
-            headers=headers,
+            f"{quote(data['default_branch'], safe='')}?recursive=1",
+            headers,
         )
-        tree_response.raise_for_status()
-        tree = tree_response.json()
 
     files = [
         item["path"]
@@ -91,8 +147,90 @@ async def inspect_repository(url: str):
         "url": data["html_url"],
         "default_branch": data["default_branch"],
         "stars": data["stargazers_count"],
-        "languages": list(languages_response.json().keys()),
+        "languages": list(languages.keys()),
         "file_count": len(files),
         "files": files[:200],
         "truncated": tree.get("truncated", False),
+    }
+
+
+async def fetch_repository_sources(
+    url: str,
+    max_files: int = 8,
+    max_file_chars: int = 20_000,
+):
+    """Fetch a bounded set of text source files from a public repository."""
+    owner, repo = parse_github_url(url)
+    headers = {
+        "Accept": "application/vnd.github+json",
+        "User-Agent": "CodeMind-AI",
+    }
+
+    async with httpx.AsyncClient(timeout=30, follow_redirects=True) as client:
+        metadata = await _get_json(
+            client, f"{GITHUB_API}/repos/{owner}/{repo}", headers
+        )
+        if metadata.get("private"):
+            raise HTTPException(
+                status_code=403,
+                detail="Private repositories require GitHub authentication.",
+            )
+
+        tree = await _get_json(
+            client,
+            f"{GITHUB_API}/repos/{owner}/{repo}/git/trees/"
+            f"{quote(metadata['default_branch'], safe='')}?recursive=1",
+            headers,
+        )
+
+        candidates = [
+            item for item in tree.get("tree", [])
+            if item.get("type") == "blob"
+            and _is_candidate(item.get("path", ""), item.get("size"))
+        ]
+        # Prefer application source over common generated/config noise.
+        candidates.sort(key=lambda item: (
+            0 if item["path"].startswith(("src/", "app/", "backend/", "api/")) else 1,
+            item["path"].count("/"),
+            item["path"],
+        ))
+        selected = candidates[:max_files]
+
+        source_files = []
+        for item in selected:
+            blob = await _get_json(client, item["url"], headers)
+            if blob.get("encoding") != "base64":
+                continue
+            try:
+                raw = base64.b64decode(blob["content"], validate=False)
+                content = raw.decode("utf-8")
+            except (KeyError, ValueError, UnicodeDecodeError):
+                continue
+
+            if not content.strip():
+                continue
+
+            source_files.append({
+                "path": item["path"],
+                "language": _language_for_path(item["path"]) or "Unknown",
+                "content": content[:max_file_chars],
+                "truncated": len(content) > max_file_chars,
+                "line_count": content.count("\n") + (1 if content else 0),
+            })
+
+    if not source_files:
+        raise HTTPException(
+            status_code=422,
+            detail="No supported text source files were found in this repository.",
+        )
+
+    return {
+        "name": metadata["full_name"],
+        "url": metadata["html_url"],
+        "default_branch": metadata["default_branch"],
+        "stars": metadata["stargazers_count"],
+        "file_count": len(tree.get("tree", [])),
+        "analyzed_file_count": len(source_files),
+        "truncated_tree": tree.get("truncated", False),
+        "files": source_files,
     }
