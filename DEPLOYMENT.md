@@ -2,11 +2,13 @@
 
 ## 1. Supabase
 
-Create a Supabase project and apply supabase/migrations/20261217000000_user_scoped_data.sql. The migration creates user-owned profile, repository and review tables and enables RLS.
+Supabase project: [codemind-ai](https://supabase.com/dashboard/project/jikbulqhrzefpeoocldi), region Mumbai (ap-south-1), project ref `jikbulqhrzefpeoocldi`. The initial migration `supabase/migrations/20261217000000_user_scoped_data.sql` is already applied. It creates user-owned profile, repository and review tables and enables RLS.
+
+The project URL is `https://jikbulqhrzefpeoocldi.supabase.co`. Its publishable key is `sb_publishable_ita0i32yEgzjR38HLnq2-A_VM6Qbz4Z`; this key is intended for browser apps and relies on RLS. It is not a secret key.
 
 In Supabase Authentication settings:
 - Set Site URL to the frontend's production origin.
-- Add redirect URLs for http://localhost:3000/** and https://YOUR-FRONTEND-DOMAIN/**.
+- Add redirect URLs for http://localhost:3000/auth/callback and https://YOUR-FRONTEND-DOMAIN/auth/callback.
 - Enable email/password authentication.
 - Google is optional: enable the Google provider and configure the OAuth client ID and secret in Supabase.
 
