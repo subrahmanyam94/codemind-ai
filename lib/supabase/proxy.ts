@@ -15,6 +15,16 @@ function isPublicPath(pathname: string) {
   );
 }
 
+function redirectWithSession(requestUrl: URL, response: NextResponse) {
+  const redirect = NextResponse.redirect(requestUrl);
+  response.cookies.getAll().forEach((cookie) => redirect.cookies.set(cookie));
+  for (const name of ["Cache-Control", "Expires", "Pragma"]) {
+    const value = response.headers.get(name);
+    if (value) redirect.headers.set(name, value);
+  }
+  return redirect;
+}
+
 export async function updateSession(request: NextRequest) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
@@ -25,7 +35,7 @@ export async function updateSession(request: NextRequest) {
     const signIn = request.nextUrl.clone();
     signIn.pathname = "/login";
     signIn.searchParams.set("setup", "required");
-    return NextResponse.redirect(signIn);
+    return redirectWithSession(signIn, response);
   }
 
   let response = NextResponse.next({ request });
@@ -67,7 +77,7 @@ export async function updateSession(request: NextRequest) {
         ? requested
         : "/";
     destination.search = "";
-    return NextResponse.redirect(destination);
+    return redirectWithSession(destination, response);
   }
 
   return response;
