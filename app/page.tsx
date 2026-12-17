@@ -34,7 +34,7 @@ export default async function DashboardPage() {
     {
       label: "Personal Memory Items",
       value: String(metrics.learnedConventions),
-      note: "Hindsight Memory",
+      note: "Personal Hindsight Memory",
       noteClass: "text-secondary",
       icon: BrainCircuit,
       iconClass: "text-secondary",
@@ -78,8 +78,8 @@ export default async function DashboardPage() {
         <div className="flex flex-col gap-4 xl:col-span-8">
           <div className="flex items-center justify-between gap-4">
             <div>
-              <h2 className="font-heading text-headline-sm">Recent Pull Request Reviews</h2>
-              <p className="text-body-sm text-on-surface-variant">Latest automated multi-language findings (sample data)</p>
+              <h2 className="font-heading text-headline-sm">Recent Code Reviews</h2>
+              <p className="text-body-sm text-on-surface-variant">Latest review activity saved to your account</p>
             </div>
             <Link href="/reviews" className="shrink-0 text-label-md text-secondary transition-colors hover:text-primary">
               View all reviews
@@ -125,7 +125,7 @@ export default async function DashboardPage() {
           <div className="flex items-center justify-between gap-4">
             <div>
               <h2 className="font-heading text-headline-sm">Hindsight Memory</h2>
-              <p className="text-body-sm text-on-surface-variant">Recently reinforced conventions</p>
+              <p className="text-body-sm text-on-surface-variant">Recently recalled developer feedback</p>
             </div>
             <Link href="/memory" className="shrink-0 text-label-md text-secondary transition-colors hover:text-primary">
               Explore memory
