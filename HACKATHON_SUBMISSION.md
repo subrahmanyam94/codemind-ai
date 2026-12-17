@@ -2,7 +2,7 @@
 
 ## Project summary
 
-**CodeMind AI** is an AI code-review agent that analyzes selected files from a public GitHub repository and uses Hindsight persistent memory to adapt reviews based on developer-approved conventions and rejected recommendations.
+**CodeMind AI** is an AI code-review agent that analyzes selected files from a GitHub repository and uses Hindsight persistent memory to adapt reviews based on developer-approved conventions and rejected recommendations.
 
 ## Problem
 
@@ -14,7 +14,7 @@ CodeMind AI connects a public GitHub repository, selects a bounded set of suppor
 
 ## Core workflow
 
-1. Enter a public GitHub repository URL in the Repositories page.
+1. Enter a GitHub repository URL in the Repositories page.
 2. Inspect repository metadata and detected file paths.
 3. Start repository analysis.
 4. Review findings with severity, file path, location, explanation, and recommendation.
@@ -27,7 +27,7 @@ CodeMind AI connects a public GitHub repository, selects a bounded set of suppor
 - Python and FastAPI
 - Groq API for LLM-based structured code review
 - Hindsight for persistent memory recall and retention
-- GitHub REST API for public repository metadata, trees and source blobs
+- GitHub REST API for repository metadata, trees, source blobs and draft pull requests
 
 ## What makes it adaptive
 
@@ -35,7 +35,7 @@ Hindsight is used as persistent feedback memory, not just as a one-time prompt. 
 
 ## Demonstrable capabilities
 
-- Public GitHub repository metadata and source-file retrieval.
+- Public and token-authorized private GitHub repository metadata and source-file retrieval.
 - Bounded multi-file review with file-level findings.
 - Severity aggregation and visible analysis limitations.
 - Hindsight recall during reviews.
@@ -44,7 +44,7 @@ Hindsight is used as persistent feedback memory, not just as a one-time prompt. 
 
 ## Scope and honest limitations
 
-This is a working prototype, not a production security scanner. Repository analysis currently reviews at most 12 selected files (8 by default), truncates each file to 20,000 characters, and reviews files independently. It does not yet support private repositories, cross-file data-flow analysis, automatic fixes, pull-request creation, tenant-isolated memory, or production authentication.
+This is a working prototype, not a production security scanner. Repository analysis currently reviews at most 12 selected files (8 by default), truncates each file to 20,000 characters, and supplies bounded neighboring-file context. This is not whole-program static data-flow analysis. Private repository access requires a user-supplied GitHub fine-grained token per request. AI-generated fixes can be submitted as draft PRs, but require human review and testing. Tenant-isolated memory and production authentication are not implemented.
 
 The dashboard contains demonstration metrics and sample activity. Those fixtures must not be presented as live GitHub or Hindsight statistics.
 
