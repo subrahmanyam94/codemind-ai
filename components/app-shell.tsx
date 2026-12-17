@@ -13,7 +13,7 @@ import {
   Settings,
   X,
 } from "lucide-react";
-import { USING_MOCK_DATA } from "@/lib/config";
+import { API_CONFIGURED, USING_MOCK_DATA } from "@/lib/config";
 
 const NAV = [
   { href: "/", label: "Dashboard", icon: LayoutDashboard },
@@ -99,17 +99,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <div className="mt-8 flex flex-col gap-2 rounded-md border border-outline-variant bg-surface-container p-3.5">
           <div className="flex items-center justify-between gap-2">
             <span className="text-label-sm text-secondary">
-              {USING_MOCK_DATA ? "SAMPLE DATA MODE" : "API CONNECTED"}
+              {USING_MOCK_DATA ? "SAMPLE DATA MODE" : API_CONFIGURED ? "API CONNECTED" : "API NOT CONFIGURED"}
             </span>
             <span
-              className={`size-2 rounded-full ${USING_MOCK_DATA ? "bg-warning" : "bg-success"}`}
+              className={`size-2 rounded-full ${USING_MOCK_DATA || !API_CONFIGURED ? "bg-warning" : "bg-success"}`}
               aria-hidden="true"
             />
           </div>
           <p className="text-pretty text-body-sm text-on-surface-variant">
             {USING_MOCK_DATA
               ? "UI preview using realistic mock data. External services not connected."
-              : "FastAPI is connected; your dashboard shows your own saved activity."}
+              : API_CONFIGURED ? "FastAPI is connected; your dashboard shows your own saved activity." : "Configure the CodeMind API URL in the environment before using live features."}
           </p>
           <div className="flex items-center justify-between border-t border-outline-variant pt-1">
             <span className="font-mono text-mono-sm text-outline">FastAPI Client</span>
