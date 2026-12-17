@@ -21,7 +21,7 @@ from app.hindsight_service import (
 
 app = FastAPI(
     title="CodeMind AI",
-    description="AI-powered code review with persistent team memory",
+    description="AI code review with per-user Hindsight memory",
     version="1.0.0",
 )
 
@@ -416,6 +416,8 @@ async def create_code_review(
             "review": result,
         }
 
+    except HTTPException:
+        raise
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
 
@@ -490,7 +492,7 @@ async def analyze_repository(
     request: RepositoryAnalysisRequest,
     user: dict = Depends(get_current_user),
 ):
-    """Analyze a bounded selection of real source files from a public GitHub repo."""
+    """Analyze a bounded selection of source files from a GitHub repository."""
     try:
         repository = await fetch_repository_sources(
             request.url,
