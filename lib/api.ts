@@ -33,7 +33,7 @@ export interface CodeReviewResponse {
   };
 }
 
-function authHeaders(accessToken: string): HeadersInit {
+function authHeaders(accessToken: string): Record<string, string> {
   if (!accessToken) throw new Error("Your session has expired. Sign in again.");
   return {
     Accept: "application/json",
