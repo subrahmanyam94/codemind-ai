@@ -31,7 +31,7 @@ export function PageHeader({
             <span className="text-label-sm">
               {USING_MOCK_DATA
                 ? "Sample Data · Mock Preview"
-                : "Live Backend · API Connected"}
+                : "API Connected · Demo Fixtures"}
             </span>
           </span>
         </div>

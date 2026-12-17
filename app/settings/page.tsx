@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { PageHeader, card } from "@/components/ui";
+import { USING_MOCK_DATA } from "@/lib/config";
 import { ConnectionCards } from "@/components/connection-cards";
 
 export const metadata: Metadata = { title: "Settings" };
@@ -16,7 +17,7 @@ export default function SettingsPage() {
     <>
       <PageHeader
         title="Settings"
-        description="External service connections and FastAPI backend integration configuration. Services are currently disconnected."
+        description="External service configuration. Provider connection controls are placeholders; backend credentials are configured through server environment variables."
       />
 
       <ConnectionCards />
@@ -27,11 +28,11 @@ export default function SettingsPage() {
             <h2 className="font-heading text-headline-sm">FastAPI Backend Contract</h2>
             <p className="text-body-sm text-on-surface-variant">
               Set <code className="font-mono text-mono-sm text-secondary">NEXT_PUBLIC_CODEMIND_API_URL</code> to swap the
-              mock provider for these live FastAPI endpoints.
+              sample API provider for FastAPI endpoints. Dashboard and activity feeds still use demo fixtures.
             </p>
           </div>
           <span className="inline-flex items-center gap-1.5 self-start rounded-full bg-info-container px-2.5 py-0.5 text-label-sm text-on-info-container sm:self-auto">
-            Mock Provider Active
+            {USING_MOCK_DATA ? "Mock Provider Active" : "FastAPI API Connected"}
           </span>
         </div>
 

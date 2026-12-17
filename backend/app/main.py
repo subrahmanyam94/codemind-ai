@@ -1,9 +1,11 @@
 from fastapi import FastAPI, HTTPException
+from starlette.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 from app.groq_service import review_code
 import logging
-from app.github_service import inspect_repository
+import os
+from app.github_service import inspect_repository, fetch_repository_sources
 from app.hindsight_service import (
     recall_memories,
     retain_approved_convention,
@@ -18,7 +20,7 @@ app = FastAPI(
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:3000"],
+    allow_origins=[origin.strip() for origin in os.getenv("CORS_ORIGINS", "http://localhost:3000").split(",") if origin.strip()],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -31,6 +33,10 @@ class CodeReviewRequest(BaseModel):
 
 class RepositoryConnectRequest(BaseModel):
     url: str = Field(min_length=10, max_length=500)
+
+class RepositoryAnalysisRequest(BaseModel):
+    url: str = Field(min_length=10, max_length=500)
+    max_files: int = Field(default=8, ge=1, le=12)
 
 
 
@@ -403,6 +409,108 @@ def reject_recommendation(request: RecommendationRejectionRequest):
             status_code=502,
             detail="Could not save rejected recommendation.",
         )
+
+
+@app.post("/api/v1/repositories/analyze")
+async def analyze_repository(request: RepositoryAnalysisRequest):
+    """Analyze a bounded selection of real source files from a public GitHub repo."""
+    try:
+        repository = await fetch_repository_sources(
+            request.url,
+            max_files=request.max_files,
+        )
+
+        review_results = []
+        memory_by_language = {}
+
+        for source in repository["files"]:
+            language = source["language"]
+            if language not in memory_by_language:
+                memories = await run_in_threadpool(
+                    recall_memories,
+                    f"Approved coding conventions and rejected review recommendations "
+                    f"for {language} in repository {repository['name']}",
+                )
+                memory_by_language[language] = "\n".join(memories)
+
+            numbered_code = "\n".join(
+                f"{line_number}: {line}"
+                for line_number, line in enumerate(
+                    source["content"].splitlines(), start=1
+                )
+            )
+
+            review = await run_in_threadpool(
+                review_code,
+                code=numbered_code,
+                language=language,
+                repository=f"{repository['name']} ({source['path']})",
+                memory_context=memory_by_language[language],
+            )
+
+            review_results.append({
+                "file": source["path"],
+                "language": language,
+                "truncated": source["truncated"],
+                "line_count": source["line_count"],
+                "review": review,
+            })
+
+        severity_order = {"critical": 4, "high": 3, "medium": 2, "low": 1, "none": 0}
+        findings = []
+        for result in review_results:
+            for finding in result["review"].get("findings", []):
+                findings.append({
+                    **finding,
+                    "file": result["file"],
+                })
+
+        overall_severity = max(
+            (item["review"].get("severity", "none").lower()
+             for item in review_results),
+            key=lambda severity: severity_order.get(severity, 0),
+            default="none",
+        )
+
+        return {
+            "status": "success",
+            "repository": {
+                "name": repository["name"],
+                "url": repository["url"],
+                "default_branch": repository["default_branch"],
+                "stars": repository["stars"],
+                "file_count": repository["file_count"],
+                "analyzed_file_count": repository["analyzed_file_count"],
+                "truncated_tree": repository["truncated_tree"],
+            },
+            "model": "Groq",
+            "memory_used": any(bool(value) for value in memory_by_language.values()),
+            "memory_count": sum(
+                len(value.splitlines()) for value in memory_by_language.values()
+            ),
+            "severity": overall_severity,
+            "finding_count": len(findings),
+            "findings": findings,
+            "file_reviews": review_results,
+            "limitations": [
+                "Only a bounded selection of supported text source files is analyzed.",
+                "Each file is reviewed independently; cross-file data-flow analysis is not yet implemented.",
+                "Private repositories are not supported yet.",
+            ],
+        }
+
+    except HTTPException:
+        raise
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    except Exception:
+        logger.exception("Repository analysis failed")
+        raise HTTPException(
+            status_code=502,
+            detail="Repository analysis failed. Check backend logs.",
+        )
+
+
 @app.post("/api/v1/repositories/connect")
 async def connect_repository(request: RepositoryConnectRequest):
     return await inspect_repository(request.url)
