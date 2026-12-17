@@ -1,4 +1,4 @@
-export type Severity = "critical" | "high" | "medium" | "low";
+export type Severity = "critical" | "high" | "medium" | "low" | "none";
 export type RepoStatus = "connected" | "indexing" | "not_connected";
 
 export interface Repository {

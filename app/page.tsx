@@ -1,17 +1,18 @@
 import Link from "next/link";
 import { Bug, BrainCircuit, FolderGit2, GitMerge, Play } from "lucide-react";
-import { getMetrics, getReviews } from "@/lib/api";
-import { mockDashboardHighlights } from "@/lib/mock-data";
+import { getServerMemoryHighlights, getServerMetrics, getServerReviews } from "@/lib/api-server";
 import { InlineCode, PageHeader, SeverityBadge, buttonPrimary, buttonSecondary, card } from "@/components/ui";
 
+export const dynamic = "force-dynamic";
+
 export default async function DashboardPage() {
-  const [metrics, reviews] = await Promise.all([getMetrics(), getReviews()]);
+  const [metrics, reviews, highlights] = await Promise.all([getServerMetrics(), getServerReviews(), getServerMemoryHighlights()]);
 
   const kpis = [
     {
-      label: "Total Pull Requests Reviewed",
+      label: "Code Reviews Completed",
       value: metrics.pullRequestsReviewed.toLocaleString("en-US"),
-      note: `${metrics.pullRequestsTrend} (mock)`,
+      note: `${metrics.pullRequestsTrend}`,
       noteClass: "text-success",
       icon: GitMerge,
       iconClass: "text-secondary",
@@ -33,9 +34,9 @@ export default async function DashboardPage() {
       iconClass: "text-info",
     },
     {
-      label: "Learned Team Conventions",
+      label: "Personal Memory Items",
       value: String(metrics.learnedConventions),
-      note: "Hindsight Memory",
+      note: "Personal Hindsight Memory",
       noteClass: "text-secondary",
       icon: BrainCircuit,
       iconClass: "text-secondary",
@@ -79,8 +80,8 @@ export default async function DashboardPage() {
         <div className="flex flex-col gap-4 xl:col-span-8">
           <div className="flex items-center justify-between gap-4">
             <div>
-              <h2 className="font-heading text-headline-sm">Recent Pull Request Reviews</h2>
-              <p className="text-body-sm text-on-surface-variant">Latest automated multi-language findings (sample data)</p>
+              <h2 className="font-heading text-headline-sm">Recent Code Reviews</h2>
+              <p className="text-body-sm text-on-surface-variant">Latest review activity saved to your account</p>
             </div>
             <Link href="/reviews" className="shrink-0 text-label-md text-secondary transition-colors hover:text-primary">
               View all reviews
@@ -91,7 +92,7 @@ export default async function DashboardPage() {
             <table className="w-full border-collapse text-left">
               <thead className="border-b border-outline-variant bg-surface-container">
                 <tr className="text-label-md text-on-surface-variant">
-                  <th scope="col" className="px-4 py-3">Pull Request</th>
+                  <th scope="col" className="px-4 py-3">Review</th>
                   <th scope="col" className="px-4 py-3">Repository</th>
                   <th scope="col" className="px-4 py-3">Language</th>
                   <th scope="col" className="px-4 py-3">Severity</th>
@@ -105,7 +106,7 @@ export default async function DashboardPage() {
                       <Link href={`/reviews?pr=${r.number}`} className="flex flex-col gap-0.5 hover:underline">
                         <span className="text-body-md">{r.title}</span>
                         <span className="font-mono text-mono-sm tabular-nums text-outline">
-                          PR #{r.number} · {r.reviewedAgo}
+                          Review #{r.number} · {r.reviewedAgo}
                         </span>
                       </Link>
                     </td>
@@ -126,7 +127,7 @@ export default async function DashboardPage() {
           <div className="flex items-center justify-between gap-4">
             <div>
               <h2 className="font-heading text-headline-sm">Hindsight Memory</h2>
-              <p className="text-body-sm text-on-surface-variant">Recently reinforced conventions</p>
+              <p className="text-body-sm text-on-surface-variant">Recently recalled developer feedback</p>
             </div>
             <Link href="/memory" className="shrink-0 text-label-md text-secondary transition-colors hover:text-primary">
               Explore memory
@@ -134,11 +135,11 @@ export default async function DashboardPage() {
           </div>
 
           <div className={`${card} divide-y divide-outline-variant`}>
-            {mockDashboardHighlights.map((h) => (
-              <div key={h.scope} className="flex flex-col gap-2 p-4">
+            {highlights.map((h, index) => (
+              <div key={`${h.scope}-${index}`} className="flex flex-col gap-2 p-4">
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-mono text-mono-sm text-secondary">{h.scope}</span>
-                  <span className="text-label-sm tabular-nums text-on-surface-variant">{h.confidence}% confidence</span>
+                  <span className="text-label-sm tabular-nums text-on-surface-variant">{h.confidence > 0 ? `${h.confidence}% confidence` : "Personal memory"}</span>
                 </div>
                 <p className="text-pretty text-body-md leading-relaxed">
                   <InlineCode text={h.text} />

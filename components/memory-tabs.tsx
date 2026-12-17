@@ -5,7 +5,7 @@ import type { MemorySnapshot, ScopedMemory } from "@/lib/types";
 import { InlineCode, card } from "@/components/ui";
 
 const TABS = [
-  { id: "conventions", label: "Learned Team Conventions" },
+  { id: "conventions", label: "Saved Personal Feedback" },
   { id: "repo-memories", label: "Repository Memories" },
   { id: "language-prefs", label: "Language Preferences" },
   { id: "decisions", label: "Historical Decisions" },
@@ -14,6 +14,9 @@ const TABS = [
 type TabId = (typeof TABS)[number]["id"];
 
 function ScopedGrid({ items }: { items: ScopedMemory[] }) {
+  if (items.length === 0) {
+    return <p className="rounded-md border border-outline-variant p-5 text-body-sm text-on-surface-variant">No memories in this section yet.</p>;
+  }
   return (
     <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
       {items.map((m) => (
@@ -82,7 +85,9 @@ export function MemoryTabs({ memory }: { memory: MemorySnapshot }) {
       <section role="tabpanel" id={`panel-${active}`} aria-labelledby={`tab-${active}`} tabIndex={0}>
         {active === "conventions" ? (
           <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-            {memory.conventions.map((c) => (
+            {memory.conventions.length === 0 ? (
+              <p className="rounded-md border border-outline-variant p-5 text-body-sm text-on-surface-variant">No personal feedback has been saved yet. Approve or reject a recommendation after a review.</p>
+            ) : memory.conventions.map((c) => (
               <article key={c.id} className={`${card} flex flex-col gap-3 p-5`}>
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-mono text-mono-sm text-secondary">
@@ -95,14 +100,14 @@ export function MemoryTabs({ memory }: { memory: MemorySnapshot }) {
                         : "bg-warning-container text-on-warning-container"
                     }`}
                   >
-                    {c.confidence}% confidence
+                    {c.confidence > 0 ? `${c.confidence}% confidence` : "Personal Hindsight memory"}
                   </span>
                 </div>
                 <h2 className="font-heading text-headline-sm">{c.title}</h2>
                 <p className="text-pretty text-body-md leading-relaxed text-on-surface-variant">
                   <InlineCode text={c.description} />
                 </p>
-                <p className="font-mono text-mono-sm text-outline">Reinforced across {c.reinforcements} PR reviews</p>
+                <p className="font-mono text-mono-sm text-outline">Saved in your personal memory bank</p>
               </article>
             ))}
           </div>
@@ -122,7 +127,9 @@ export function MemoryTabs({ memory }: { memory: MemorySnapshot }) {
                 </tr>
               </thead>
               <tbody className="divide-y divide-outline-variant">
-                {memory.decisions.map((d) => (
+                {memory.decisions.length === 0 ? (
+                  <tr><td colSpan={3} className="px-4 py-5 text-sm text-on-surface-variant">No historical decisions saved yet.</td></tr>
+                ) : memory.decisions.map((d) => (
                   <tr key={d.pr}>
                     <td className="px-4 py-3.5 font-mono text-mono-sm">{d.pr}</td>
                     <td className="px-4 py-3.5">

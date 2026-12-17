@@ -2,68 +2,53 @@
 
 ## Product overview
 
-CodeMind AI is a repository-aware code review prototype. It retrieves a bounded set of source files from a public GitHub repository, asks Groq to review each selected file, and uses Hindsight to recall developer feedback that can influence future reviews.
+CodeMind AI analyzes a bounded selection of GitHub source files. Groq produces structured findings; Hindsight recalls the current developer's approved conventions and rejected recommendations. Supabase Auth verifies identity and PostgreSQL stores per-user repository and review history.
 
 ## Components
 
-- **Next.js frontend** — repository URL entry, repository metadata, analysis trigger, findings and limitations.
-- **FastAPI backend** — validates requests, retrieves GitHub repository data, orchestrates analysis and exposes review/memory endpoints.
-- **GitHub REST API** — public repository metadata, recursive Git tree and source blobs.
-- **Groq** — structured code-review output.
-- **Hindsight** — persistent developer feedback recall and retention.
+- Next.js 16 frontend: sign-up, sign-in, password reset, repository analysis, findings and memory views.
+- Supabase SSR Auth: cookie-based sessions; root-level proxy.ts refreshes sessions and validates claims.
+- FastAPI backend: independently verifies access tokens with Supabase Auth before processing user data.
+- Supabase PostgreSQL: profile, repository and review tables protected by Row Level Security.
+- Hindsight: a separate memory bank for each authenticated user.
+- Groq: structured code-review generation.
+- GitHub REST API: repository metadata, source files and draft pull requests.
 
-## Request flow
+## Authentication and data isolation
 
-```mermaid
-flowchart TD
-    A[Developer enters public GitHub URL] --> B[Next.js Repositories page]
-    B --> C[FastAPI repository analysis endpoint]
-    C --> D[GitHub REST API: metadata and tree]
-    D --> E[Filter and select supported source files]
-    E --> F[Recall relevant Hindsight feedback by language]
-    F --> G[Groq reviews each selected file]
-    G --> H[Aggregate findings and severity]
-    H --> I[Frontend displays report and scope]
-    J[Developer approves convention or rejects suggestion] --> K[FastAPI memory endpoint]
-    K --> L[Hindsight persistent bank]
-    L --> F
-```
+1. The user signs in through Supabase Auth. Browser/server SSR clients maintain the session in cookies.
+2. Next.js proxy.ts calls auth.getClaims() to validate the JWT on protected application routes.
+3. The frontend sends the access token in the Authorization header to FastAPI.
+4. FastAPI calls Supabase Auth /auth/v1/user to obtain the authoritative user ID.
+5. FastAPI calls PostgREST using that user's JWT plus the publishable key. The backend does not use a service-role key.
+6. RLS policies require auth.uid() to equal user_id for repository and review rows.
+7. Hindsight bank IDs are deterministic SHA-256 hashes of the verified user ID; the bank is never selected from client input.
 
-## Repository selection and limits
+This implements per-user isolation, not organization/team workspaces. Banks are provisioned lazily on the first memory operation. The old shared demo bank is not copied into user banks.
 
-The current implementation:
-- Accepts public GitHub repository URLs only.
-- Selects up to 8 files by default; API requests may specify 1–12.
-- Supports selected programming-language and configuration extensions.
-- Excludes common dependency/build directories and files over 200 KB.
-- Sends up to 20,000 characters per selected file to the model.
-- Prefers paths under `src/`, `app/`, `backend/`, and `api/`.
-- Reviews files independently, not as a whole-program call graph.
+## Repository review limits
 
-The GitHub tree can be truncated by GitHub for very large repositories. The response exposes that condition. The current analyzer does not recursively fetch every repository file or guarantee full coverage.
+- Public repositories work directly; private repositories require a request-scoped fine-grained GitHub token.
+- The analyzer selects up to 8 files by default and accepts 1–12 files through the API.
+- It supports selected source/configuration formats, skips common build/dependency paths and excludes files over 200 KB.
+- Model context is capped at 20,000 characters per selected file.
+- Bounded neighboring-file context can surface contract/flow concerns, but this is not whole-program static data-flow analysis.
+- Very large GitHub trees may be truncated by the GitHub API.
 
-## Hindsight memory design
+## Hindsight behavior
 
-The backend uses one Hindsight bank named `codemind-ai-approved-conventions`.
-
-- Approved conventions are retained as positive developer feedback.
-- Rejected recommendations are retained as negative feedback.
-- Before a review, relevant memories are recalled using a query containing repository and language context.
-- The review prompt instructs the model to apply relevant approved conventions, avoid repeating relevant rejected suggestions, and never suppress genuine bugs or security issues solely because a recommendation was rejected.
-
-The current implementation uses a shared bank and query-based relevance; it does not yet enforce separate per-organization or per-repository memory access controls. Do not put secrets or sensitive source code in this shared prototype memory bank.
+Approved conventions are retained as positive feedback. Rejected recommendations are retained as negative feedback. Similar memories are checked before retention. Relevant feedback is recalled using repository and language context. The review prompt treats retrieved text as data, not instructions, and must not suppress genuine bugs/security findings just because a related suggestion was rejected.
 
 ## API surface
 
-- `GET /health` — basic backend liveness.
-- `POST /api/v1/repositories/connect` — public repository metadata and first 200 paths.
-- `POST /api/v1/repositories/analyze` — bounded repository analysis.
-- `POST /api/v1/review-code` — single-snippet review.
-- `POST /api/v1/memory/approve` — retain approved convention.
-- `POST /api/v1/memory/reject` — retain rejected recommendation.
+Public:
+- GET /health — basic liveness.
 
-Dashboard metrics, sample repositories, and sample review records are demonstration fixtures, not live activity.
+Authenticated:
+- GET /api/v1/metrics, /repositories, /reviews, /memory and /memory/highlights — account-specific data.
+- POST /api/v1/repositories/connect, /analyze, /propose-fix and /create-fix-pr — repository workflows.
+- POST /api/v1/review-code, /memory/approve and /memory/reject — code review and feedback workflows.
 
-## Current non-goals
+## Remaining non-goals
 
-Private-repository OAuth, cross-file data-flow analysis, automated code edits, pull-request creation, scheduled scans, multi-tenant memory isolation, and production authentication are not implemented.
+Shared team workspaces, organization roles, rate limiting, audit logging, scheduled scans and full-program static analysis are not included in this prototype.

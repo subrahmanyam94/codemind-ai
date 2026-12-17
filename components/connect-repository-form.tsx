@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { authenticatedFetch } from "@/lib/api-client";
 import { AlertTriangle, FileCode2, GitBranch, Loader2, Link2, SearchCode } from "lucide-react";
 
 type RepositoryInfo = {
@@ -62,10 +63,6 @@ export function ConnectRepositoryForm() {
     const [repository, setRepository] = useState<RepositoryInfo | null>(null);
     const [analysis, setAnalysis] = useState<AnalysisResult | null>(null);
 
-    const baseUrl =
-        process.env.NEXT_PUBLIC_CODEMIND_API_URL?.replace(/\/$/, "") ??
-        "http://localhost:8000";
-
     async function handleConnect(event: React.FormEvent<HTMLFormElement>) {
         event.preventDefault();
         setLoading(true);
@@ -74,7 +71,7 @@ export function ConnectRepositoryForm() {
         setAnalysis(null);
 
         try {
-            const response = await fetch(`${baseUrl}/api/v1/repositories/connect`, {
+            const response = await authenticatedFetch("/api/v1/repositories/connect", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ url, github_token: githubToken || null }),
@@ -95,7 +92,7 @@ export function ConnectRepositoryForm() {
         setAnalysis(null);
 
         try {
-            const response = await fetch(`${baseUrl}/api/v1/repositories/analyze`, {
+            const response = await authenticatedFetch("/api/v1/repositories/analyze", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ url, max_files: 8, github_token: githubToken || null }),
@@ -252,7 +249,7 @@ export function ConnectRepositoryForm() {
                                             setCreatingPr(`${finding.file}-${index}`);
                                             setPrMessage("");
                                             try {
-                                                const response = await fetch(`${baseUrl}/api/v1/repositories/create-fix-pr`, {
+                                                const response = await authenticatedFetch("/api/v1/repositories/create-fix-pr", {
                                                     method: "POST",
                                                     headers: { "Content-Type": "application/json" },
                                                     body: JSON.stringify({

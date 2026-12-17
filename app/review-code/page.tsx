@@ -9,7 +9,7 @@ import {
     submitCodeReview,
     approveConvention,
     rejectRecommendation,
-} from "@/lib/api";
+} from "@/lib/api-client";
 
 export default function ReviewCodePage() {
     const [code, setCode] = useState("");

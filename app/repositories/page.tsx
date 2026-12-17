@@ -1,14 +1,16 @@
 
 import type { Metadata } from "next";
-import { getRepositories } from "@/lib/api";
+import { getServerRepositories } from "@/lib/api-server";
 import { PageHeader } from "@/components/ui";
 import { RepositoryTable } from "@/components/repository-table";
 import { ConnectRepositoryForm } from "@/components/connect-repository-form";
 
 export const metadata: Metadata = { title: "Repositories" };
 
+export const dynamic = "force-dynamic";
+
 export default async function RepositoriesPage() {
-  const repositories = await getRepositories();
+  const repositories = await getServerRepositories();
 
   return (
     <>

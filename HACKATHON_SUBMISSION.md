@@ -2,65 +2,46 @@
 
 ## Project summary
 
-**CodeMind AI** is an AI code-review agent that analyzes selected files from a GitHub repository and uses Hindsight persistent memory to adapt reviews based on developer-approved conventions and rejected recommendations.
+CodeMind AI is a repository-aware code review agent. It analyzes selected GitHub source files with Groq and uses Hindsight persistent memory to adapt later reviews to each authenticated developer's approved conventions and rejected recommendations.
 
 ## Problem
 
-Generic code review tools can repeat suggestions a developer has already rejected and may not consistently apply a team's coding preferences. Reviewing a repository also requires navigating files and interpreting findings in context.
+Generic code review tools can repeat suggestions a developer has already rejected and may not consistently apply coding preferences. Repository reviews also require understanding relationships and contracts across files.
 
 ## Solution
 
-CodeMind AI connects a public GitHub repository, selects a bounded set of supported source files, and reviews them with Groq. Before reviewing each language group, it recalls relevant developer feedback from Hindsight. Developers can approve a convention or reject a recommendation; the backend retains that feedback for later recall.
+A developer signs in, connects a GitHub repository and runs a bounded analysis. CodeMind recalls feedback from that user's Hindsight bank, reviews files with Groq, and stores repository and review history against the verified Supabase user ID. Developers can approve conventions or reject recommendations so later reviews adapt.
 
 ## Core workflow
 
-1. Enter a GitHub repository URL in the Repositories page.
-2. Inspect repository metadata and detected file paths.
-3. Start repository analysis.
-4. Review findings with severity, file path, location, explanation, and recommendation.
-5. Approve or reject recommendations in the existing feedback workflow to update persistent Hindsight memory.
-6. Run a later review to demonstrate memory-informed behavior.
+1. Sign in through Supabase Auth.
+2. Connect a GitHub repository (private repositories require a request-scoped fine-grained token).
+3. Analyze selected source files and inspect findings by severity and file.
+4. Approve or reject a recommendation.
+5. Run another review to demonstrate that the same user's Hindsight feedback is recalled.
+6. Generate a proposed fix or create a draft PR for human review.
 
 ## Technology
 
-- Next.js, React, TypeScript and Tailwind CSS
-- Python and FastAPI
-- Groq API for LLM-based structured code review
-- Hindsight for persistent memory recall and retention
-- GitHub REST API for repository metadata, trees, source blobs and draft pull requests
+Next.js 16, React, TypeScript, Supabase Auth and PostgreSQL, Row Level Security, FastAPI, Groq, Hindsight and the GitHub REST API.
 
-## What makes it adaptive
+## Hindsight use
 
-Hindsight is used as persistent feedback memory, not just as a one-time prompt. The application retains developer-approved conventions and rejected recommendations, recalls relevant feedback during later reviews, and provides that context to the review model. The prompt distinguishes positive and negative feedback and explicitly protects genuine bug/security findings from being suppressed by a rejection.
+Hindsight is persistent feedback memory, not a one-time prompt. Each authenticated Supabase user maps to a distinct Hindsight bank ID derived from their verified user ID. CodeMind retains developer-approved conventions and rejected recommendations in that bank and recalls relevant memories before later reviews. The review prompt distinguishes positive and negative feedback and does not suppress genuine bug/security findings merely because related feedback was rejected.
 
-## Demonstrable capabilities
+## User-data security
 
-- Public and token-authorized private GitHub repository metadata and source-file retrieval.
-- Bounded multi-file review with file-level findings.
-- Severity aggregation and visible analysis limitations.
-- Hindsight recall during reviews.
-- Retention of approved conventions and rejected recommendations.
-- Existing single-snippet review workflow.
+The Next.js proxy validates Supabase session claims. FastAPI independently verifies bearer tokens with Supabase Auth. Database calls use the verified user's JWT; RLS restricts rows to that user. No service-role key is exposed to browser code or used for user-scoped API calls.
 
-## Scope and honest limitations
+## Honest limitations
 
-This is a working prototype, not a production security scanner. Repository analysis currently reviews at most 12 selected files (8 by default), truncates each file to 20,000 characters, and supplies bounded neighboring-file context. This is not whole-program static data-flow analysis. Private repository access requires a user-supplied GitHub fine-grained token per request. AI-generated fixes can be submitted as draft PRs, but require human review and testing. Tenant-isolated memory and production authentication are not implemented.
+Repository analysis is bounded to at most 12 selected files (8 by default), truncates files to 20,000 characters and adds bounded neighboring-file context. It is not whole-program static data-flow analysis. Private repository access requires a fine-grained GitHub token per request. AI fixes remain draft PRs and require human review. Memory is isolated per user, not per team workspace.
 
-The dashboard contains demonstration metrics and sample activity. Those fixtures must not be presented as live GitHub or Hindsight statistics.
+The Supabase project has been provisioned in Mumbai. Both the user-scoped schema and least-privilege grants migrations are applied. Backend unit tests, frontend ESLint and the Next.js production build pass in CI. Live signup/sign-in, two-account RLS isolation, OAuth, and Hindsight bank creation still need an end-to-end test with configured runtime secrets and redirect URLs. Public deployment and the demo video are not yet complete.
 
-## Demo links
+## Links
 
-- Source repository: https://github.com/subrahmanyam94/codemind-ai
-- Implementation pull request: https://github.com/subrahmanyam94/codemind-ai/pull/2
-
-Add the final deployed application URL and demo-video URL here after deployment and recording. Do not submit localhost URLs as public demo links.
-
-## Demo evidence checklist
-
-- [ ] Public deployment URL tested from an incognito browser.
-- [ ] Backend health endpoint reachable in deployed environment.
-- [ ] Repository analysis completed against a public test repository.
-- [ ] Hindsight memory recall and retention demonstrated with non-sensitive example feedback.
-- [ ] Demo video recorded and uploaded.
-- [ ] README and submission form contain the final public URLs.
-- [ ] Each team member's required social/content deliverable completed, if applicable.
+- Source: https://github.com/subrahmanyam94/codemind-ai
+- Implementation pull request: pending
+- Live demo: pending
+- Demo video: pending

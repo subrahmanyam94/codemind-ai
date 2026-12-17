@@ -23,7 +23,7 @@ export function ReviewExplorer({ reviews, initialPr }: { reviews: Review[]; init
     <>
       <PageHeader
         title="Code Reviews"
-        description="Pull request review queue, severity classification, and inline Hindsight-backed findings."
+        description="Code review review queue, severity classification, and inline Hindsight-backed findings."
         actions={
           <button type="button" onClick={exportJson} className={buttonSecondary}>
             <Download className="size-4" aria-hidden="true" />
@@ -32,11 +32,11 @@ export function ReviewExplorer({ reviews, initialPr }: { reviews: Review[]; init
         }
       />
 
-      <section aria-label="Pull request review list" className={`${card} w-full overflow-x-auto`}>
+      <section aria-label="Code review review list" className={`${card} w-full overflow-x-auto`}>
         <table className="w-full border-collapse text-left">
           <thead className="border-b border-outline-variant bg-surface-container">
             <tr className="text-label-md text-on-surface-variant">
-              <th scope="col" className="px-4 py-3">Pull Request Title</th>
+              <th scope="col" className="px-4 py-3">Code Review Title</th>
               <th scope="col" className="px-4 py-3">Repository</th>
               <th scope="col" className="px-4 py-3">Language</th>
               <th scope="col" className="px-4 py-3">Severity</th>
@@ -61,7 +61,7 @@ export function ReviewExplorer({ reviews, initialPr }: { reviews: Review[]; init
                     >
                       <span className="text-body-md">{r.title}</span>
                       <span className="font-mono text-mono-sm tabular-nums text-outline">
-                        PR #{r.number} · @{r.author}
+                        Review #{r.number} · @{r.author}
                       </span>
                     </button>
                   </td>
@@ -91,7 +91,7 @@ export function ReviewExplorer({ reviews, initialPr }: { reviews: Review[]; init
               </div>
               <p className="mt-1 text-body-sm text-on-surface-variant">
                 {selected.repository} · {selected.language} · {selected.findings.length}{" "}
-                {selected.findings.length === 1 ? "finding" : "findings"} matched against Hindsight team conventions
+                {selected.findings.length === 1 ? "finding" : "findings"} matched against your personal Hindsight memories
               </p>
             </div>
             <div className="self-start sm:self-auto">
