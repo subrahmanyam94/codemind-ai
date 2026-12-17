@@ -137,7 +137,7 @@ export default async function DashboardPage() {
               <div key={h.scope} className="flex flex-col gap-2 p-4">
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-mono text-mono-sm text-secondary">{h.scope}</span>
-                  <span className="text-label-sm tabular-nums text-on-surface-variant">{h.confidence}% confidence</span>
+                  <span className="text-label-sm tabular-nums text-on-surface-variant">{h.confidence > 0 ? `${h.confidence}% confidence` : "Personal memory"}</span>
                 </div>
                 <p className="text-pretty text-body-md leading-relaxed">
                   <InlineCode text={h.text} />
