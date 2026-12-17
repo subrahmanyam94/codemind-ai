@@ -61,7 +61,7 @@ export function ReviewExplorer({ reviews, initialPr }: { reviews: Review[]; init
                     >
                       <span className="text-body-md">{r.title}</span>
                       <span className="font-mono text-mono-sm tabular-nums text-outline">
-                        PR #{r.number} · @{r.author}
+                        Review #{r.number} · @{r.author}
                       </span>
                     </button>
                   </td>
@@ -91,7 +91,7 @@ export function ReviewExplorer({ reviews, initialPr }: { reviews: Review[]; init
               </div>
               <p className="mt-1 text-body-sm text-on-surface-variant">
                 {selected.repository} · {selected.language} · {selected.findings.length}{" "}
-                {selected.findings.length === 1 ? "finding" : "findings"} matched against your Hindsight memories
+                {selected.findings.length === 1 ? "finding" : "findings"} matched against your personal Hindsight memories
               </p>
             </div>
             <div className="self-start sm:self-auto">
