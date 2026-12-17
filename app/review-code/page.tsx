@@ -4,7 +4,7 @@
 import { useState } from "react";
 import {
     type CodeReviewResponse,
-} from "@/lib/api";
+} from "@/lib/api-client";
 import {
     submitCodeReview,
     approveConvention,
