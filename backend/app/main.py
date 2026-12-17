@@ -5,7 +5,7 @@ from pydantic import BaseModel, Field
 from app.groq_service import review_code, generate_file_fix
 import logging
 import os
-from app.github_service import inspect_repository, fetch_repository_sources, parse_github_url, create_fix_pull_request
+from app.github_service import inspect_repository, fetch_repository_sources, parse_github_url, create_fix_pull_request, fetch_repository_file
 from app.hindsight_service import (
     recall_memories,
     retain_approved_convention,
@@ -62,7 +62,6 @@ class FixPullRequestRequest(BaseModel):
     url: str = Field(min_length=10, max_length=500)
     github_token: str = Field(min_length=20, max_length=500)
     path: str = Field(min_length=1, max_length=500)
-    fixed_code: str = Field(min_length=1, max_length=30000)
     title: str = Field(default="CodeMind AI proposed fix", min_length=5, max_length=250)
     finding: str = Field(min_length=5, max_length=4000)
 # Demonstration data.
@@ -567,19 +566,38 @@ async def propose_file_fix(request: ProposedFixRequest):
 
 @app.post("/api/v1/repositories/create-fix-pr")
 async def create_repository_fix_pr(request: FixPullRequestRequest):
-    """Create a draft PR from a developer-reviewed proposed file replacement."""
+    """Generate a fix from the selected file and open a draft PR for human review."""
     try:
         owner, repo = parse_github_url(request.url)
+        source = await fetch_repository_file(owner, repo, request.path, request.github_token)
+        language = request.path.rsplit(".", 1)[-1]
+        memories = await run_in_threadpool(
+            recall_memories,
+            f"Approved conventions and rejected recommendations for {language} in {owner}/{repo}",
+        )
+        fixed_code = await run_in_threadpool(
+            generate_file_fix,
+            code=source["content"],
+            language=language,
+            repository=f"{owner}/{repo}",
+            finding=request.finding,
+            memory_context="\\n".join(memories),
+        )
+        if fixed_code.strip() == source["content"].strip():
+            return {
+                "status": "no_change",
+                "message": "The model could not produce a safe change from the available context. No PR was created.",
+            }
         result = await create_fix_pull_request(
             owner=owner,
             repo=repo,
             token=request.github_token,
-            files=[{"path": request.path, "content": request.fixed_code}],
+            files=[{"path": request.path, "content": fixed_code}],
             title=request.title,
             body=(
                 "## CodeMind AI proposed fix\\n\\n"
                 f"**Finding:** {request.finding}\\n\\n"
-                "This is an AI-generated proposal. Please review and run tests before merging."
+                "This is an AI-generated draft. Review the diff and run tests before merging."
             ),
         )
         return {"status": "success", **result}
