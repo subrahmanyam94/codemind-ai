@@ -22,6 +22,8 @@ Set these environment variables in the backend host:
 | `HINDSIGHT_BASE_URL` | `https://api.hindsight.vectorize.io` |
 | `CORS_ORIGINS` | Exact public frontend origin, e.g. `https://your-app.vercel.app` |
 
+Private repository access is supplied per request using a GitHub fine-grained token with access only to the selected repository. Enable HTTPS at the hosting provider. Do not place GitHub tokens in frontend environment variables or source code.
+
 After deployment, verify `https://YOUR-BACKEND-DOMAIN/health` returns JSON with `status: ok`.
 
 ## 2. Deploy the frontend
