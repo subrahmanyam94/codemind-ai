@@ -8,10 +8,13 @@ The uploaded Content Submission Guide specifies one public English article (800â
 - [x] Twenty title ideas prepared in [ARTICLE_TITLE_IDEAS.md](ARTICLE_TITLE_IDEAS.md). The selected title mentions Hindsight and does not mention the event.
 - [x] LinkedIn post prepared in [linkedin-post.md](linkedin-post.md). Replace [ARTICLE URL] after publication. The repository link is included in the post body.
 - [x] LinkedIn comment templates prepared in [LINKEDIN_COMMENTS.md](LINKEDIN_COMMENTS.md). Use the article URL in the first comment and the Hindsight GitHub URL in a separate comment.
+- [x] Reddit link-post draft prepared in [REDDIT_POST.md](REDDIT_POST.md).
 - [x] Video script and recording cues prepared in [VIDEO_SCRIPT.md](VIDEO_SCRIPT.md).
+- [x] YouTube thumbnail prompt prepared in [YOUTUBE_THUMBNAIL_PROMPT.md](YOUTUBE_THUMBNAIL_PROMPT.md); attach an actual team member photo in Nano Banana.
 - [ ] Edit the article in your own voice and insert actual product, code/terminal, and architecture screenshots.
 - [ ] Publish the article publicly on Medium, Dev.to, Hashnode, Substack, or LinkedIn Articles. A Google Drive document link is not an acceptable article destination.
 - [ ] Tag Code.in on LinkedIn and in the article, as requested by the organizer.
+- [ ] Refresh the local pnpm lockfile after installing Supabase dependencies: run `pnpm install --no-frozen-lockfile` at the repository root, then verify the change is committed before using frozen installs.
 - [ ] Publish the LinkedIn post, add the article URL as the first comment, and add the Hindsight GitHub repository link in a separate comment.
 - [ ] Submit the article as a Link post to one of the organizer-listed subreddits: r/llmdevs, r/sideproject, r/aiagents, or r/aimemory.
 - [ ] Record and publish one public 2â€“5 minute team video on YouTube, with a custom 16:9 thumbnail.
