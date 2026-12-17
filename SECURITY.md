@@ -6,7 +6,7 @@ CodeMind AI is a hackathon prototype. It is not yet suitable for processing conf
 
 ## Important limitations
 
-- Repository analysis currently accepts public GitHub repositories only.
+- Private repository access uses a user-supplied GitHub fine-grained token sent per request; the application does not persist it. Deploy only behind HTTPS and do not use broad classic personal access tokens.
 - The backend has no user authentication or authorization layer.
 - Hindsight currently uses a shared bank; per-user and per-repository isolation is not enforced.
 - The LLM output is advisory and must be reviewed by a developer.
