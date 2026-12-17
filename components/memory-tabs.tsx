@@ -95,14 +95,14 @@ export function MemoryTabs({ memory }: { memory: MemorySnapshot }) {
                         : "bg-warning-container text-on-warning-container"
                     }`}
                   >
-                    {c.confidence}% confidence
+                    {c.confidence > 0 ? `${c.confidence}% confidence` : "Personal Hindsight memory"}
                   </span>
                 </div>
                 <h2 className="font-heading text-headline-sm">{c.title}</h2>
                 <p className="text-pretty text-body-md leading-relaxed text-on-surface-variant">
                   <InlineCode text={c.description} />
                 </p>
-                <p className="font-mono text-mono-sm text-outline">Reinforced across {c.reinforcements} PR reviews</p>
+                <p className="font-mono text-mono-sm text-outline">Saved in your personal memory bank</p>
               </article>
             ))}
           </div>
