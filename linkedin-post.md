@@ -12,6 +12,4 @@ Repository analysis is bounded; proposed fixes go to draft PRs for human review.
 
 Project: https://github.com/subrahmanyam94/codemind-ai
 
-Article: [ARTICLE URL]
-
 #AIAgents #Hindsight #AgentMemory #LLM
