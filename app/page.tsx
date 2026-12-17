@@ -90,7 +90,7 @@ export default async function DashboardPage() {
             <table className="w-full border-collapse text-left">
               <thead className="border-b border-outline-variant bg-surface-container">
                 <tr className="text-label-md text-on-surface-variant">
-                  <th scope="col" className="px-4 py-3">Pull Request</th>
+                  <th scope="col" className="px-4 py-3">Review</th>
                   <th scope="col" className="px-4 py-3">Repository</th>
                   <th scope="col" className="px-4 py-3">Language</th>
                   <th scope="col" className="px-4 py-3">Severity</th>
@@ -104,7 +104,7 @@ export default async function DashboardPage() {
                       <Link href={`/reviews?pr=${r.number}`} className="flex flex-col gap-0.5 hover:underline">
                         <span className="text-body-md">{r.title}</span>
                         <span className="font-mono text-mono-sm tabular-nums text-outline">
-                          PR #{r.number} · {r.reviewedAgo}
+                          Review #{r.number} · {r.reviewedAgo}
                         </span>
                       </Link>
                     </td>
