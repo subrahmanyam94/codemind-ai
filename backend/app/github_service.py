@@ -245,3 +245,94 @@ async def fetch_repository_sources(
         "truncated_tree": tree.get("truncated", False),
         "files": source_files,
     }
+
+
+
+async def create_fix_pull_request(
+    owner: str,
+    repo: str,
+    token: str,
+    files: list[dict],
+    title: str,
+    body: str,
+):
+    """Create a review branch and PR using a user-supplied, short-lived GitHub token."""
+    if not files:
+        raise ValueError("At least one proposed file change is required.")
+
+    headers = {
+        "Accept": "application/vnd.github+json",
+        "Authorization": f"Bearer {token}",
+        "X-GitHub-Api-Version": "2022-11-28",
+        "User-Agent": "CodeMind-AI",
+    }
+    async with httpx.AsyncClient(timeout=30, follow_redirects=True) as client:
+        repo_response = await client.get(f"{GITHUB_API}/repos/{owner}/{repo}", headers=headers)
+        if repo_response.status_code == 404:
+            raise HTTPException(status_code=404, detail="Repository not found or token lacks access.")
+        repo_response.raise_for_status()
+        metadata = repo_response.json()
+        if metadata.get("archived"):
+            raise HTTPException(status_code=409, detail="Cannot create a fix PR for an archived repository.")
+
+        branch = f"codemind/fix-{__import__('uuid').uuid4().hex[:8]}"
+        base = metadata["default_branch"]
+        ref_response = await client.get(
+            f"{GITHUB_API}/repos/{owner}/{repo}/git/ref/heads/{quote(base, safe='')}",
+            headers=headers,
+        )
+        ref_response.raise_for_status()
+        base_sha = ref_response.json()["object"]["sha"]
+
+        create_ref = await client.post(
+            f"{GITHUB_API}/repos/{owner}/{repo}/git/refs",
+            headers=headers,
+            json={"ref": f"refs/heads/{branch}", "sha": base_sha},
+        )
+        create_ref.raise_for_status()
+
+        committed = []
+        for item in files:
+            path = item["path"]
+            current = await client.get(
+                f"{GITHUB_API}/repos/{owner}/{repo}/contents/{quote(path, safe='/')}",
+                headers=headers,
+                params={"ref": base},
+            )
+            current.raise_for_status()
+            current_sha = current.json()["sha"]
+            import base64
+            encoded = base64.b64encode(item["content"].encode("utf-8")).decode("ascii")
+            write = await client.put(
+                f"{GITHUB_API}/repos/{owner}/{repo}/contents/{quote(path, safe='/')}",
+                headers=headers,
+                json={
+                    "message": f"CodeMind AI: propose fix for {path}",
+                    "content": encoded,
+                    "sha": current_sha,
+                    "branch": branch,
+                },
+            )
+            write.raise_for_status()
+            committed.append(path)
+
+        pr_response = await client.post(
+            f"{GITHUB_API}/repos/{owner}/{repo}/pulls",
+            headers=headers,
+            json={
+                "title": title[:250],
+                "head": branch,
+                "base": base,
+                "body": body,
+                "draft": True,
+            },
+        )
+        pr_response.raise_for_status()
+        pr = pr_response.json()
+        return {
+            "url": pr["html_url"],
+            "number": pr["number"],
+            "branch": branch,
+            "files": committed,
+            "state": pr["state"],
+        }
