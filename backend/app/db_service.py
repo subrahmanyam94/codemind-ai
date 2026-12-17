@@ -1,4 +1,5 @@
 import os
+from datetime import datetime, timezone
 from typing import Any
 
 import httpx
@@ -77,6 +78,7 @@ async def upsert_repository(user: dict, repository: dict) -> dict:
     payload = {
         **repository,
         "user_id": user["id"],
+        "updated_at": datetime.now(timezone.utc).isoformat(),
     }
     rows = await _request(
         user,
@@ -207,7 +209,15 @@ def serialize_reviews(rows: list[dict]) -> list[dict]:
             "severity": row.get("severity") or "none",
             "summary": row.get("summary") or "",
             "reviewedAgo": _relative_time(row.get("created_at")),
-            "findings": row.get("findings") or [],
+            "findings": [
+                {
+                    "location": item.get("location") or item.get("file") or "Source code",
+                    "severity": item.get("severity") or "low",
+                    "message": item.get("message") or "",
+                    "rule": item.get("rule") or "",
+                }
+                for item in (row.get("findings") or [])
+            ],
         }
         for row in rows
     ]
