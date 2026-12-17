@@ -100,9 +100,20 @@ async def _get_json(client: httpx.AsyncClient, url: str, headers: dict):
             detail="Repository or requested GitHub resource was not found.",
         )
     if response.status_code == 403:
+        remaining = response.headers.get("X-RateLimit-Remaining")
+        try:
+            payload = response.json()
+        except ValueError:
+            payload = {}
+        rate_limited = remaining == "0" or "rate limit" in str(payload.get("message", "")).lower()
+        if rate_limited:
+            raise HTTPException(
+                status_code=429,
+                detail="GitHub API rate limit reached. Try again later.",
+            )
         raise HTTPException(
-            status_code=429,
-            detail="GitHub API rate limit reached. Try again later.",
+            status_code=403,
+            detail="GitHub denied access to this repository or resource.",
         )
     response.raise_for_status()
     return response.json()
@@ -229,7 +240,7 @@ async def fetch_repository_sources(
         "url": metadata["html_url"],
         "default_branch": metadata["default_branch"],
         "stars": metadata["stargazers_count"],
-        "file_count": len(tree.get("tree", [])),
+        "file_count": sum(1 for item in tree.get("tree", []) if item.get("type") == "blob"),
         "analyzed_file_count": len(source_files),
         "truncated_tree": tree.get("truncated", False),
         "files": source_files,
