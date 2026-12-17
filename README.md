@@ -35,9 +35,11 @@ Configure Supabase Authentication > URL Configuration:
 - Redirect URLs: `http://localhost:3000/auth/callback` and `https://YOUR-FRONTEND-DOMAIN/auth/callback`.
 - Email/password sign-in is used by the app. Google sign-in requires enabling the Google provider and supplying its OAuth credentials in Supabase.
 
-The SQL migration is at:
+The schema migrations are:
+- `supabase/migrations/20261217000000_user_scoped_data.sql` — user-owned tables and RLS policies.
+- `supabase/migrations/20261217010000_restrict_anonymous_table_access.sql` — removes app-table access from anon/public and limits authenticated SQL privileges to CRUD.
 
-supabase/migrations/20261217000000_user_scoped_data.sql
+Both migrations have been applied to the connected project.
 
 ## Local development
 
