@@ -32,7 +32,7 @@ Set backend secrets/environment values in the hosting dashboard:
 | GROQ_API_KEY | Secret Groq API key |
 | GROQ_MODEL | openai/gpt-oss-120b (optional) |
 | HINDSIGHT_API_KEY | Secret Hindsight API key |
-| HINDSIGHT_BASE_URL | https://api.hindsight.vectorize.io |
+| HINDSIGHT_BASE_URL | https://api.hindsight.ai |
 | SUPABASE_URL | https://jikbulqhrzefpeoocldi.supabase.co |
 | SUPABASE_PUBLISHABLE_KEY | sb_publishable_ita0i32yEgzjR38HLnq2-A_VM6Qbz4Z |
 | CORS_ORIGINS | Exact frontend origin |
