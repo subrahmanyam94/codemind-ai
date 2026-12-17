@@ -34,7 +34,7 @@ services:
     plan: free
     region: singapore
     branch: main
-    buildCommand: pnpm install --no-frozen-lockfile && pnpm build
+    buildCommand: corepack enable && pnpm install --no-frozen-lockfile && pnpm build
     startCommand: pnpm start
     healthCheckPath: /login
     autoDeployTrigger: checksPass
