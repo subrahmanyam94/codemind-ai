@@ -4,6 +4,13 @@
 
 CodeMind AI is a repository-aware code review agent. It uses Groq for analysis and Hindsight to remember each developer's approved conventions and rejected recommendations. Supabase Auth, PostgreSQL and Row Level Security keep account data separated.
 
+## Hackathon materials
+
+- [Submission overview and outstanding items](HACKATHON_SUBMISSION.md)
+- [Architecture and data-flow notes](ARCHITECTURE.md)
+- [Demo walkthrough and recording checklist](DEMO_SCRIPT.md)
+- [Deployment guide](DEPLOYMENT.md)
+
 ## Core workflow
 
 1. Sign up or sign in.
@@ -76,11 +83,13 @@ From backend:
 
 ```powershell
 python -m venv .venv
-.venv\Scripts\Activate.ps1
+.venv\\Scripts\\Activate.ps1
 pip install -r requirements.txt
 python -m uvicorn app.main:app --reload --port 8000
 ```
 
-Health check: http://127.0.0.1:8000/health. Tests: python -m unittest discover -s tests -v (from backend), then pnpm lint and pnpm build (from root).
+Health check: http://127.0.0.1:8000/health. Tests: `python -m unittest discover -s tests -v` (from backend), then `pnpm lint` and `pnpm build` (from root).
+
+To run the optional live Hindsight smoke test, set `CODEMIND_TEST_USER_ID` to your own Supabase Auth user UUID in `backend/.env`, configure the Hindsight API key, then run `python test_hindsight.py` from `backend`. This writes a test memory to that user's Hindsight bank.
 
 Set NEXT_PUBLIC_USE_MOCK_DATA=true only when deliberately previewing sample UI. Never present sample figures as live GitHub activity or Hindsight memories. Never commit .env files, tokens or credentials.
