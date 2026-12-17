@@ -168,7 +168,7 @@ async def fetch_repository_sources(
     max_file_chars: int = 20_000,
     github_token: str | None = None,
 ):
-    """Fetch a bounded set of text source files from a public repository."""
+    """Fetch bounded text source files from a public or token-authorized repository."""
     owner, repo = parse_github_url(url)
     headers = {
         "Accept": "application/vnd.github+json",
@@ -234,6 +234,7 @@ async def fetch_repository_sources(
         "url": metadata["html_url"],
         "default_branch": metadata["default_branch"],
         "stars": metadata["stargazers_count"],
+        "private": metadata.get("private", False),
         "file_count": sum(1 for item in tree.get("tree", []) if item.get("type") == "blob"),
         "analyzed_file_count": len(source_files),
         "truncated_tree": tree.get("truncated", False),
