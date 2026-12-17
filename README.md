@@ -28,7 +28,14 @@ The previous shared demo Hindsight bank is not migrated into individual user ban
 
 ## Supabase setup
 
-Create a Supabase project and apply the SQL migration at:
+The connected project is [codemind-ai in Mumbai](https://supabase.com/dashboard/project/jikbulqhrzefpeoocldi) (project ref: `jikbulqhrzefpeoocldi`). Its initial schema migration has been applied. The publishable key is included in the example environment files; it is designed for browser use and is protected by RLS.
+
+Configure Supabase Authentication > URL Configuration:
+- Site URL: `http://localhost:3000` during local development (replace with the deployed frontend origin in production).
+- Redirect URLs: `http://localhost:3000/auth/callback` and `https://YOUR-FRONTEND-DOMAIN/auth/callback`.
+- Email/password sign-in is used by the app. Google sign-in requires enabling the Google provider and supplying its OAuth credentials in Supabase.
+
+The SQL migration is at:
 
 supabase/migrations/20261217000000_user_scoped_data.sql
 
