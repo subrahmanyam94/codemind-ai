@@ -10,6 +10,7 @@ export const metadata: Metadata = { title: "Repositories" };
 export const dynamic = "force-dynamic";
 
 export default async function RepositoriesPage() {
+  // Fetch repositories with the signed-in user session; never call getRepositories without a token.
   const repositories = await getServerRepositories();
 
   return (
