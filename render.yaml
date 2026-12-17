@@ -1,0 +1,49 @@
+services:
+  - type: web
+    name: codemind-ai-api-subrahmanyam94
+    runtime: python
+    plan: free
+    region: singapore
+    branch: main
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    autoDeployTrigger: checksPass
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.12
+      - key: GROQ_API_KEY
+        sync: false
+      - key: GROQ_MODEL
+        value: openai/gpt-oss-120b
+      - key: HINDSIGHT_API_KEY
+        sync: false
+      - key: HINDSIGHT_BASE_URL
+        value: https://api.hindsight.ai
+      - key: SUPABASE_URL
+        value: https://jikbulqhrzefpeoocldi.supabase.co
+      - key: SUPABASE_PUBLISHABLE_KEY
+        value: sb_publishable_ita0i32yEgzjR38HLnq2-A_VM6Qbz4Z
+      - key: CORS_ORIGINS
+        value: https://codemind-ai-web-subrahmanyam94.onrender.com
+
+  - type: web
+    name: codemind-ai-web-subrahmanyam94
+    runtime: node
+    plan: free
+    region: singapore
+    branch: main
+    buildCommand: corepack enable && pnpm install --no-frozen-lockfile && pnpm build
+    startCommand: pnpm start
+    healthCheckPath: /login
+    autoDeployTrigger: checksPass
+    envVars:
+      - key: NEXT_PUBLIC_SUPABASE_URL
+        value: https://jikbulqhrzefpeoocldi.supabase.co
+      - key: NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
+        value: sb_publishable_ita0i32yEgzjR38HLnq2-A_VM6Qbz4Z
+      - key: NEXT_PUBLIC_CODEMIND_API_URL
+        value: https://codemind-ai-api-subrahmanyam94.onrender.com
+      - key: NEXT_PUBLIC_USE_MOCK_DATA
+        value: "false"
