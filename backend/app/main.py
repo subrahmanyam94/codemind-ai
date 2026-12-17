@@ -1,12 +1,19 @@
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Depends
 from starlette.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 from app.groq_service import review_code, generate_file_fix
+from app.auth import get_current_user
+from app.db_service import (
+    get_dashboard_metrics, insert_review, list_repositories as db_list_repositories,
+    list_reviews as db_list_reviews, serialize_repositories, serialize_reviews,
+    upsert_repository,
+)
 import logging
 import os
 from app.github_service import inspect_repository, fetch_repository_sources, parse_github_url, create_fix_pull_request, fetch_repository_file
 from app.hindsight_service import (
+    list_user_memories,
     recall_memories,
     retain_approved_convention,
     retain_rejected_recommendation,
@@ -311,52 +318,94 @@ def health():
 
 
 @app.get("/api/v1/metrics")
-def get_metrics():
-    return metrics
+async def get_metrics(user: dict = Depends(get_current_user)):
+    memories = await run_in_threadpool(list_user_memories, user["id"])
+    return await get_dashboard_metrics(user, learned_conventions=len(memories))
 
 
 @app.get("/api/v1/repositories")
-def get_repositories():
-    return repositories
+async def get_repositories(user: dict = Depends(get_current_user)):
+    rows = await db_list_repositories(user)
+    return serialize_repositories(rows)
 
 
 @app.get("/api/v1/reviews")
-def get_reviews():
-    return reviews
+async def get_reviews(user: dict = Depends(get_current_user)):
+    rows = await db_list_reviews(user)
+    return serialize_reviews(rows)
 
 
 @app.get("/api/v1/memory")
-def get_memory():
-    return memory
+async def get_memory(user: dict = Depends(get_current_user)):
+    items = await run_in_threadpool(list_user_memories, user["id"])
+    return {
+        "conventions": [
+            {
+                "id": index,
+                "category": "Developer feedback",
+                "confidence": 0,
+                "title": item[:80] or "Saved convention",
+                "description": item,
+                "reinforcements": 1,
+            }
+            for index, item in enumerate(items, start=1)
+        ],
+        "repositoryMemories": [],
+        "languagePreferences": [],
+        "decisions": [],
+    }
 
 
 @app.get("/api/v1/memory/highlights")
-def get_memory_highlights():
-    return highlights
+async def get_memory_highlights(user: dict = Depends(get_current_user)):
+    items = await run_in_threadpool(
+        recall_memories,
+        user["id"],
+        "Recently approved coding conventions and useful rejected recommendations",
+    )
+    return [
+        {"scope": "PERSONAL MEMORY", "confidence": 0, "text": item}
+        for item in items[:3]
+    ]
 
 logger = logging.getLogger(__name__)
 
 
 @app.post("/api/v1/review-code")
-def create_code_review(request: CodeReviewRequest):
+async def create_code_review(
+    request: CodeReviewRequest,
+    user: dict = Depends(get_current_user),
+):
     try:
-        # Step 1: Recall relevant team conventions
         memories = recall_memories(
-        f"Approved coding conventions and developer-rejected review recommendations "
-        f"for {request.language} in repository {request.repository}",
+            user["id"],
+            f"Approved coding conventions and developer-rejected review recommendations "
+            f"for {request.language} in repository {request.repository}",
         )
-
         memory_context = "\n".join(memories)
-        # Step 2: Ask Groq to review using recalled memories
         result = review_code(
             code=request.code,
             language=request.language,
             repository=request.repository,
             memory_context=memory_context,
         )
-
-       
-
+        await insert_review(
+            user,
+            {
+                "repository_id": None,
+                "repository_name": request.repository,
+                "title": "Manual code review",
+                "author": user.get("email") or "You",
+                "source": "code",
+                "language": request.language,
+                "severity": str(result.get("severity", "none")).lower(),
+                "summary": result.get("summary", ""),
+                "findings": result.get("findings", []),
+                "file_reviews": [],
+                "memory_used": bool(memories),
+                "memory_count": len(memories),
+            },
+        )
         return {
             "status": "success",
             "model": "Groq",
@@ -375,7 +424,10 @@ def create_code_review(request: CodeReviewRequest):
             detail="AI code review failed. Check backend logs.",
         )
 @app.post("/api/v1/memory/approve")
-def approve_convention(request: ConventionApprovalRequest):
+def approve_convention(
+    request: ConventionApprovalRequest,
+    user: dict = Depends(get_current_user),
+):
     try:
         content = (
             f"Approved team convention for {request.language} "
@@ -384,6 +436,7 @@ def approve_convention(request: ConventionApprovalRequest):
         )
 
         result = retain_approved_convention(
+            user_id=user["id"],
             content=content,
             context="Developer-approved team coding convention",
         )
@@ -400,7 +453,10 @@ def approve_convention(request: ConventionApprovalRequest):
             detail="Could not save approved convention.",
         )
 @app.post("/api/v1/memory/reject")
-def reject_recommendation(request: RecommendationRejectionRequest):
+def reject_recommendation(
+    request: RecommendationRejectionRequest,
+    user: dict = Depends(get_current_user),
+):
     try:
         content = (
             f"Recommendation rejected for {request.language} "
@@ -409,6 +465,7 @@ def reject_recommendation(request: RecommendationRejectionRequest):
         )
 
         result = retain_rejected_recommendation(
+            user_id=user["id"],
             content=content,
             context="Developer-rejected code review recommendation",
         )
@@ -427,7 +484,10 @@ def reject_recommendation(request: RecommendationRejectionRequest):
 
 
 @app.post("/api/v1/repositories/analyze")
-async def analyze_repository(request: RepositoryAnalysisRequest):
+async def analyze_repository(
+    request: RepositoryAnalysisRequest,
+    user: dict = Depends(get_current_user),
+):
     """Analyze a bounded selection of real source files from a public GitHub repo."""
     try:
         repository = await fetch_repository_sources(
@@ -444,6 +504,7 @@ async def analyze_repository(request: RepositoryAnalysisRequest):
             if language not in memory_by_language:
                 memories = await run_in_threadpool(
                     recall_memories,
+                    user["id"],
                     f"Approved coding conventions and rejected review recommendations "
                     f"for {language} in repository {repository['name']}",
                 )
@@ -496,7 +557,7 @@ async def analyze_repository(request: RepositoryAnalysisRequest):
             default="none",
         )
 
-        return {
+        response_payload = {
             "status": "success",
             "repository": {
                 "name": repository["name"],
@@ -518,10 +579,43 @@ async def analyze_repository(request: RepositoryAnalysisRequest):
             "file_reviews": review_results,
             "limitations": [
                 "Only a bounded selection of supported text source files is analyzed.",
-                "Each file is reviewed independently; cross-file data-flow analysis is not yet implemented.",
-                "Private repositories are not supported yet.",
+                "Each file is reviewed independently; this is not full-program static data-flow analysis.",
             ],
         }
+        saved_repository = await upsert_repository(
+            user,
+            {
+                "full_name": repository["name"],
+                "github_url": repository["url"],
+                "default_branch": repository["default_branch"],
+                "stars": repository["stars"],
+                "languages": sorted({source["language"] for source in repository["files"]}),
+                "is_private": repository.get("private", False),
+                "status": "connected",
+            },
+        )
+        await insert_review(
+            user,
+            {
+                "repository_id": saved_repository["id"],
+                "repository_name": repository["name"],
+                "title": "Repository analysis",
+                "author": user.get("email") or "You",
+                "source": "repository",
+                "language": (
+                    repository["files"][0]["language"]
+                    if len({source["language"] for source in repository["files"]}) == 1
+                    else "Mixed"
+                ),
+                "severity": overall_severity,
+                "summary": f"Analyzed {repository['analyzed_file_count']} files and found {len(findings)} issues.",
+                "findings": findings,
+                "file_reviews": review_results,
+                "memory_used": any(bool(value) for value in memory_by_language.values()),
+                "memory_count": sum(len(value.splitlines()) for value in memory_by_language.values()),
+            },
+        )
+        return response_payload
 
     except HTTPException:
         raise
@@ -536,14 +630,33 @@ async def analyze_repository(request: RepositoryAnalysisRequest):
 
 
 @app.post("/api/v1/repositories/connect")
-async def connect_repository(request: RepositoryConnectRequest):
-    return await inspect_repository(request.url, request.github_token)
+async def connect_repository(
+    request: RepositoryConnectRequest,
+    user: dict = Depends(get_current_user),
+):
+    result = await inspect_repository(request.url, request.github_token)
+    await upsert_repository(
+        user,
+        {
+            "full_name": result["name"],
+            "github_url": result["url"],
+            "default_branch": result["default_branch"],
+            "stars": result["stars"],
+            "languages": result["languages"],
+            "is_private": result.get("private", False),
+            "status": "connected",
+        },
+    )
+    return result
 
   
 
 
 @app.post("/api/v1/repositories/propose-fix")
-async def propose_file_fix(request: ProposedFixRequest):
+async def propose_file_fix(
+    request: ProposedFixRequest,
+    user: dict = Depends(get_current_user),
+):
     """Generate a proposed full-file fix for developer review; does not write to GitHub."""
     try:
         fixed_code = await run_in_threadpool(
@@ -552,6 +665,12 @@ async def propose_file_fix(request: ProposedFixRequest):
             language=request.language,
             repository=request.repository,
             finding=request.finding,
+            memory_context="\n".join(
+                recall_memories(
+                    user["id"],
+                    f"Approved conventions and rejected recommendations for {request.language} in {request.repository}",
+                )
+            ),
         )
         return {
             "status": "success",
@@ -565,7 +684,10 @@ async def propose_file_fix(request: ProposedFixRequest):
 
 
 @app.post("/api/v1/repositories/create-fix-pr")
-async def create_repository_fix_pr(request: FixPullRequestRequest):
+async def create_repository_fix_pr(
+    request: FixPullRequestRequest,
+    user: dict = Depends(get_current_user),
+):
     """Generate a fix from the selected file and open a draft PR for human review."""
     try:
         owner, repo = parse_github_url(request.url)
@@ -573,6 +695,7 @@ async def create_repository_fix_pr(request: FixPullRequestRequest):
         language = request.path.rsplit(".", 1)[-1]
         memories = await run_in_threadpool(
             recall_memories,
+            user["id"],
             f"Approved conventions and rejected recommendations for {language} in {owner}/{repo}",
         )
         fixed_code = await run_in_threadpool(
