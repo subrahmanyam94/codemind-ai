@@ -127,7 +127,9 @@ export function MemoryTabs({ memory }: { memory: MemorySnapshot }) {
                 </tr>
               </thead>
               <tbody className="divide-y divide-outline-variant">
-                {memory.decisions.map((d) => (
+                {memory.decisions.length === 0 ? (
+                  <tr><td colSpan={3} className="px-4 py-5 text-sm text-on-surface-variant">No historical decisions saved yet.</td></tr>
+                ) : memory.decisions.map((d) => (
                   <tr key={d.pr}>
                     <td className="px-4 py-3.5 font-mono text-mono-sm">{d.pr}</td>
                     <td className="px-4 py-3.5">
