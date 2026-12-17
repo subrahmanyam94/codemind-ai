@@ -7,6 +7,7 @@ import {
   BrainCircuit,
   FolderGit2,
   LayoutDashboard,
+  LogOut,
   Menu,
   MessageSquareCode,
   Settings,
@@ -37,6 +38,9 @@ function BrandMark({ size = "md" }: { size?: "sm" | "md" }) {
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
+  const isAuthPage = ["/login", "/signup", "/forgot-password", "/reset-password"].includes(pathname);
+
+  if (isAuthPage) return <>{children}</>;
 
   return (
     <div className="flex min-h-screen flex-col lg:flex-row">
@@ -105,12 +109,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <p className="text-pretty text-body-sm text-on-surface-variant">
             {USING_MOCK_DATA
               ? "UI preview using realistic mock data. External services not connected."
-              : "FastAPI is connected; dashboard and activity feeds currently use demonstration fixtures."}
+              : "FastAPI is connected; your dashboard shows your own saved activity."}
           </p>
           <div className="flex items-center justify-between border-t border-outline-variant pt-1">
             <span className="font-mono text-mono-sm text-outline">FastAPI Client</span>
             <span className="text-label-sm text-info">Configured</span>
           </div>
+          <form action="/auth/signout" method="post" className="border-t border-outline-variant pt-2">
+            <button type="submit" className="flex w-full items-center gap-2 rounded-sm px-2 py-2 text-label-md text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface">
+              <LogOut className="size-4" aria-hidden="true" />
+              Sign out
+            </button>
+          </form>
         </div>
       </aside>
 
