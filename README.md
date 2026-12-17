@@ -4,11 +4,15 @@
 
 CodeMind AI is a repository-aware code review agent. It uses Groq for analysis and Hindsight to remember each developer's approved conventions and rejected recommendations. Supabase Auth, PostgreSQL and Row Level Security keep account data separated.
 
-## Hackathon materials
+## Submission and demo materials
 
-- [Submission overview and outstanding items](HACKATHON_SUBMISSION.md)
+- [Submission readiness checklist](HACKATHON_SUBMISSION.md)
+- [Technical article draft](article.md)
+- [Article title ideas](ARTICLE_TITLE_IDEAS.md)
+- [LinkedIn post draft](linkedin-post.md)
+- [LinkedIn comment templates](LINKEDIN_COMMENTS.md)
+- [Video script and recording checklist](VIDEO_SCRIPT.md)
 - [Architecture and data-flow notes](ARCHITECTURE.md)
-- [Demo walkthrough and recording checklist](DEMO_SCRIPT.md)
 - [Deployment guide](DEPLOYMENT.md)
 
 ## Core workflow
