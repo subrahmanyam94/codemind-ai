@@ -434,7 +434,7 @@ def approve_convention(
 ):
     try:
         content = (
-            f"Approved team convention for {request.language} "
+            f"Approved developer convention for {request.language} "
             f"in repository {request.repository}: "
             f"{request.convention}"
         )
@@ -442,7 +442,7 @@ def approve_convention(
         result = retain_approved_convention(
             user_id=user["id"],
             content=content,
-            context="Developer-approved team coding convention",
+            context="Developer-approved personal coding convention",
         )
 
         return {
@@ -555,11 +555,13 @@ async def analyze_repository(
                 })
 
         overall_severity = max(
-            (item["review"].get("severity", "none").lower()
+            (str(item["review"].get("severity", "none")).lower()
              for item in review_results),
             key=lambda severity: severity_order.get(severity, 0),
             default="none",
         )
+        if overall_severity not in severity_order:
+            overall_severity = "none"
 
         response_payload = {
             "status": "success",
