@@ -181,7 +181,7 @@ export function ConnectRepositoryForm() {
                         <div>
                             <h3 className="font-semibold">Repository analysis complete</h3>
                             <p className="text-xs text-muted-foreground">
-                                {analysis.repository.name} · {analysis.analysis_file_count ?? analysis.repository.analyzed_file_count} files analyzed · {analysis.model}
+                                {analysis.repository.name} · {analysis.repository.analyzed_file_count} files analyzed · {analysis.model}
                             </p>
                         </div>
                         <span className={`rounded-full border px-3 py-1 text-xs font-semibold capitalize ${severityStyles[analysis.severity] || severityStyles.none}`}>
