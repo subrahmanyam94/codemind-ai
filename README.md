@@ -21,6 +21,14 @@ The current analyzer:
 
 The file list is selected heuristically, prioritizing `src/`, `app/`, `backend/`, and `api/`. A successful analysis is not a guarantee that every issue in the repository has been found.
 
+## Project documentation
+
+- [Architecture and request flow](ARCHITECTURE.md)
+- [Hackathon submission summary](HACKATHON_SUBMISSION.md)
+- [Live demo recording script](DEMO_SCRIPT.md)
+- [Security policy and prototype limitations](SECURITY.md)
+- [Contribution and test workflow](CONTRIBUTING.md)
+
 ## Local development
 
 ### Backend
@@ -47,7 +55,7 @@ Start the API from the `backend` directory:
 python -m uvicorn app.main:app --reload --port 8000
 ```
 
-API health check: `http://127.0.0.1:8000/health`
+API health check: `http://127.0.0.1:8000/health` (returns a basic liveness response).
 
 Interactive API docs: `http://127.0.0.1:8000/docs`
 
