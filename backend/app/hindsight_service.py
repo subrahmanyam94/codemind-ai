@@ -56,9 +56,14 @@ def _ensure_user_bank(user_id: str) -> str:
             )
         except Exception as exc:
             message = str(exc).lower()
-            # A bank created by an earlier process is expected; do not hide
+            response = getattr(exc, "response", None)
+            status_code = getattr(response, "status_code", None)
+            # A bank created by another process is expected; do not hide
             # authentication, quota, or network errors.
-            if not any(marker in message for marker in ("409", "already exists", "conflict")):
+            duplicate = status_code == 409 or any(
+                marker in message for marker in ("409", "already exists", "conflict")
+            )
+            if not duplicate:
                 raise
         _created_banks.add(bank_id)
 
