@@ -53,6 +53,9 @@ const severityStyles: Record<string, string> = {
 
 export function ConnectRepositoryForm() {
     const [url, setUrl] = useState("");
+    const [githubToken, setGithubToken] = useState("");
+    const [creatingPr, setCreatingPr] = useState<string | null>(null);
+    const [prMessage, setPrMessage] = useState("");
     const [loading, setLoading] = useState(false);
     const [analyzing, setAnalyzing] = useState(false);
     const [error, setError] = useState("");
@@ -74,7 +77,7 @@ export function ConnectRepositoryForm() {
             const response = await fetch(`${baseUrl}/api/v1/repositories/connect`, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ url }),
+                body: JSON.stringify({ url, github_token: githubToken || null }),
             });
             const data = await response.json();
             if (!response.ok) throw new Error(data.detail || "Could not connect repository.");
@@ -95,7 +98,7 @@ export function ConnectRepositoryForm() {
             const response = await fetch(`${baseUrl}/api/v1/repositories/analyze`, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ url, max_files: 8 }),
+                body: JSON.stringify({ url, max_files: 8, github_token: githubToken || null }),
             });
             const data = await response.json();
             if (!response.ok) throw new Error(data.detail || "Repository analysis failed.");
@@ -114,6 +117,19 @@ export function ConnectRepositoryForm() {
                 <h2 className="font-semibold">Connect a GitHub Repository</h2>
             </div>
 
+            <div className="mb-3 space-y-1">
+                <label htmlFor="github-token" className="text-xs font-medium text-muted-foreground">GitHub token (optional; needed for private repos and creating draft fix PRs)</label>
+                <input
+                    id="github-token"
+                    type="password"
+                    autoComplete="off"
+                    value={githubToken}
+                    onChange={(event) => setGithubToken(event.target.value)}
+                    placeholder="Fine-grained token with repository Contents + Pull requests access"
+                    className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-primary"
+                />
+                <p className="text-xs text-muted-foreground">Sent only with your request; use HTTPS in deployment. Do not paste tokens on shared devices.</p>
+            </div>
             <form onSubmit={handleConnect} className="flex flex-col gap-3 sm:flex-row">
                 <input
                     type="url"
@@ -229,11 +245,42 @@ export function ConnectRepositoryForm() {
                                     </div>
                                     <p className="mt-2 text-sm">{finding.message}</p>
                                     <p className="mt-1 text-xs text-muted-foreground">Recommendation: {finding.rule}</p>
+                                    <button
+                                        type="button"
+                                        disabled={!githubToken || creatingPr !== null}
+                                        onClick={async () => {
+                                            setCreatingPr(`${finding.file}-${index}`);
+                                            setPrMessage("");
+                                            try {
+                                                const response = await fetch(`${baseUrl}/api/v1/repositories/create-fix-pr`, {
+                                                    method: "POST",
+                                                    headers: { "Content-Type": "application/json" },
+                                                    body: JSON.stringify({
+                                                        url,
+                                                        github_token: githubToken,
+                                                        path: finding.file,
+                                                        finding: `${finding.severity}: ${finding.message} Recommended: ${finding.rule}`,
+                                                    }),
+                                                });
+                                                const data = await response.json();
+                                                if (!response.ok) throw new Error(data.detail || "Could not create draft PR.");
+                                                setPrMessage(data.url ? `Draft PR created: ${data.url}` : data.message || "No safe fix was generated.");
+                                            } catch (err) {
+                                                setPrMessage(err instanceof Error ? err.message : "Draft PR creation failed.");
+                                            } finally {
+                                                setCreatingPr(null);
+                                            }
+                                        }}
+                                        className="mt-3 rounded-lg border border-primary px-3 py-1.5 text-xs font-medium text-primary disabled:opacity-40"
+                                    >
+                                        {creatingPr === `${finding.file}-${index}` ? "Preparing draft PR..." : "Generate fix + draft PR"}
+                                    </button>
                                 </article>
                             ))}
                         </div>
                     )}
 
+                    {prMessage && <p role="status" className="break-all text-xs text-muted-foreground">{prMessage}</p>}
                     <div className="space-y-1 border-t border-border pt-3">
                         <p className="flex items-center gap-2 text-xs font-semibold">
                             <AlertTriangle className="size-3" /> Analysis scope
