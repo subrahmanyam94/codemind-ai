@@ -39,15 +39,13 @@ The SQL migration is at:
 
 supabase/migrations/20261217000000_user_scoped_data.sql
 
-Configure the Auth Site URL and allowed redirect URLs for http://localhost:3000/** and your deployed frontend origin. Enable email/password. Google sign-in is optional and requires enabling Google OAuth in Supabase.
-
 ## Local development
 
 Frontend .env.local:
 
 ```env
-NEXT_PUBLIC_SUPABASE_URL=https://your-project.supabase.co
-NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_your_key
+NEXT_PUBLIC_SUPABASE_URL=https://jikbulqhrzefpeoocldi.supabase.co
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_ita0i32yEgzjR38HLnq2-A_VM6Qbz4Z
 NEXT_PUBLIC_CODEMIND_API_URL=http://localhost:8000
 NEXT_PUBLIC_USE_MOCK_DATA=false
 ```
@@ -66,8 +64,8 @@ GROQ_API_KEY=your_groq_api_key
 GROQ_MODEL=openai/gpt-oss-120b
 HINDSIGHT_API_KEY=your_hindsight_api_key
 HINDSIGHT_BASE_URL=https://api.hindsight.vectorize.io
-SUPABASE_URL=https://your-project.supabase.co
-SUPABASE_PUBLISHABLE_KEY=sb_publishable_your_key
+SUPABASE_URL=https://jikbulqhrzefpeoocldi.supabase.co
+SUPABASE_PUBLISHABLE_KEY=sb_publishable_ita0i32yEgzjR38HLnq2-A_VM6Qbz4Z
 CORS_ORIGINS=http://localhost:3000
 ```
 
