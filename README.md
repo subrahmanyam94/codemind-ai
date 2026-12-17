@@ -1,12 +1,12 @@
 # CodeMind AI
 
-![Backend and frontend checks](https://github.com/subrahmanyam94/codemind-ai/actions/workflows/backend-tests.yml/badge.svg?branch=repository-analysis)
+![Backend and frontend checks](https://github.com/subrahmanyam94/codemind-ai/actions/workflows/backend-tests.yml/badge.svg?branch=main)
 
 CodeMind AI reviews source code with Groq and uses Hindsight persistent memory to apply developer-approved conventions and avoid repeating rejected recommendations.
 
 ## Repository-level analysis
 
-The Repositories page supports analysis of a **public GitHub repository**:
+The Repositories page supports public GitHub repositories and private repositories when you supply a GitHub fine-grained token for that request:
 
 1. Enter a repository URL, such as `https://github.com/owner/repository`.
 2. Select **Connect** to inspect repository metadata and its file tree.
@@ -19,7 +19,10 @@ The current analyzer:
 - Skips common generated/dependency directories and files larger than 200 KB.
 - Sends at most 20,000 characters from each selected file to the model.
 - Recalls relevant Hindsight memories by programming language.
-- Reviews each file independently. Cross-file data-flow analysis, private repositories, automatic fixes, and pull-request creation are not implemented yet.
+- Adds bounded neighboring-file context to each review to flag cross-file contract and flow concerns; this is not whole-program static data-flow analysis.
+- Supports private repositories using a per-request GitHub fine-grained token.
+- Can generate a proposed fix and create a **draft** pull request for human review. It never merges automatically.
+- Production user authentication and tenant-isolated Hindsight memory are not implemented.
 
 The file list is selected heuristically, prioritizing `src/`, `app/`, `backend/`, and `api/`. A successful analysis is not a guarantee that every issue in the repository has been found.
 
