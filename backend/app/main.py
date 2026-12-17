@@ -508,7 +508,9 @@ async def analyze_repository(request: RepositoryAnalysisRequest):
             status_code=502,
             detail="Repository analysis failed. Check backend logs.",
         )
-\n\n@app.post("/api/v1/repositories/connect")
+
+
+@app.post("/api/v1/repositories/connect")
 async def connect_repository(request: RepositoryConnectRequest):
     return await inspect_repository(request.url)
 
