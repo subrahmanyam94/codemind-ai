@@ -1,5 +1,7 @@
 # CodeMind AI
 
+![Backend and frontend checks](https://github.com/subrahmanyam94/codemind-ai/actions/workflows/backend-tests.yml/badge.svg?branch=repository-analysis)
+
 CodeMind AI reviews source code with Groq and uses Hindsight persistent memory to apply developer-approved conventions and avoid repeating rejected recommendations.
 
 ## Repository-level analysis
