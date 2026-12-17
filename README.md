@@ -11,7 +11,9 @@ CodeMind AI is a repository-aware code review agent. It uses Groq for analysis a
 - [Article title ideas](ARTICLE_TITLE_IDEAS.md)
 - [LinkedIn post draft](linkedin-post.md)
 - [LinkedIn comment templates](LINKEDIN_COMMENTS.md)
+- [Reddit link-post draft](REDDIT_POST.md)
 - [Video script and recording checklist](VIDEO_SCRIPT.md)
+- [YouTube thumbnail prompt](YOUTUBE_THUMBNAIL_PROMPT.md)
 - [Architecture and data-flow notes](ARCHITECTURE.md)
 - [Deployment guide](DEPLOYMENT.md)
 
