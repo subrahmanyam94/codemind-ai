@@ -24,6 +24,7 @@ The file list is selected heuristically, prioritizing `src/`, `app/`, `backend/`
 ## Project documentation
 
 - [Architecture and request flow](ARCHITECTURE.md)
+- [Deployment guide and production smoke test](DEPLOYMENT.md)
 - [Hackathon submission summary](HACKATHON_SUBMISSION.md)
 - [Live demo recording script](DEMO_SCRIPT.md)
 - [Security policy and prototype limitations](SECURITY.md)
