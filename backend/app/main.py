@@ -25,6 +25,11 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+
+@app.get("/health")
+def health_check():
+    return {"status": "ok", "service": "CodeMind AI"}
+
 class CodeReviewRequest(BaseModel):
     code: str = Field(min_length=1, max_length=30000)
     language: str = Field(min_length=1, max_length=50)
