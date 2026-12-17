@@ -1,17 +1,16 @@
 import Link from "next/link";
 import { Bug, BrainCircuit, FolderGit2, GitMerge, Play } from "lucide-react";
-import { getMetrics, getReviews } from "@/lib/api";
-import { mockDashboardHighlights } from "@/lib/mock-data";
+import { getServerMemoryHighlights, getServerMetrics, getServerReviews } from "@/lib/api-server";
 import { InlineCode, PageHeader, SeverityBadge, buttonPrimary, buttonSecondary, card } from "@/components/ui";
 
 export default async function DashboardPage() {
-  const [metrics, reviews] = await Promise.all([getMetrics(), getReviews()]);
+  const [metrics, reviews, highlights] = await Promise.all([getServerMetrics(), getServerReviews(), getServerMemoryHighlights()]);
 
   const kpis = [
     {
       label: "Total Pull Requests Reviewed",
       value: metrics.pullRequestsReviewed.toLocaleString("en-US"),
-      note: `${metrics.pullRequestsTrend} (mock)`,
+      note: `${metrics.pullRequestsTrend}`,
       noteClass: "text-success",
       icon: GitMerge,
       iconClass: "text-secondary",
@@ -134,7 +133,7 @@ export default async function DashboardPage() {
           </div>
 
           <div className={`${card} divide-y divide-outline-variant`}>
-            {mockDashboardHighlights.map((h) => (
+            {highlights.map((h) => (
               <div key={h.scope} className="flex flex-col gap-2 p-4">
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-mono text-mono-sm text-secondary">{h.scope}</span>
