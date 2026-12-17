@@ -20,6 +20,7 @@ const NAV = [
   { href: "/reviews", label: "Code Reviews", icon: MessageSquareCode },
   { href: "/memory", label: "Hindsight Memory", icon: BrainCircuit },
   { href: "/settings", label: "Settings", icon: Settings },
+  { href: "/review-code", label: "Review Code", icon: MessageSquareCode },
 ];
 
 function BrandMark({ size = "md" }: { size?: "sm" | "md" }) {
@@ -78,11 +79,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   href={href}
                   onClick={() => setOpen(false)}
                   aria-current={active ? "page" : undefined}
-                  className={`flex items-center gap-3 rounded-sm px-3 py-2.5 transition-colors duration-150 ${
-                    active
+                  className={`flex items-center gap-3 rounded-sm px-3 py-2.5 transition-colors duration-150 ${active
                       ? "bg-primary-container text-on-primary-container"
                       : "text-on-surface-variant hover:bg-surface-container hover:text-on-surface"
-                  }`}
+                    }`}
                 >
                   <Icon className="size-5" aria-hidden="true" />
                   <span className="text-label-lg">{label}</span>

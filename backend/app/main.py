@@ -3,6 +3,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 from app.groq_service import review_code
 import logging
+from app.github_service import inspect_repository
 from app.hindsight_service import (
     recall_memories,
     retain_approved_convention,
@@ -27,6 +28,10 @@ class CodeReviewRequest(BaseModel):
     code: str = Field(min_length=1, max_length=30000)
     language: str = Field(min_length=1, max_length=50)
     repository: str = Field(default="unknown", max_length=200)
+
+class RepositoryConnectRequest(BaseModel):
+    url: str = Field(min_length=10, max_length=500)
+
 
 
 class ConventionApprovalRequest(BaseModel):
@@ -398,4 +403,8 @@ def reject_recommendation(request: RecommendationRejectionRequest):
             status_code=502,
             detail="Could not save rejected recommendation.",
         )
+@app.post("/api/v1/repositories/connect")
+async def connect_repository(request: RepositoryConnectRequest):
+    return await inspect_repository(request.url)
+
   
