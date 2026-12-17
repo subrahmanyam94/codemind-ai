@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { PageHeader, card } from "@/components/ui";
-import { USING_MOCK_DATA } from "@/lib/config";
+import { API_CONFIGURED, USING_MOCK_DATA } from "@/lib/config";
 import { ConnectionCards } from "@/components/connection-cards";
 
 export const metadata: Metadata = { title: "Settings" };
@@ -32,7 +32,7 @@ export default function SettingsPage() {
             </p>
           </div>
           <span className="inline-flex items-center gap-1.5 self-start rounded-full bg-info-container px-2.5 py-0.5 text-label-sm text-on-info-container sm:self-auto">
-            {USING_MOCK_DATA ? "Mock Provider Active" : "FastAPI API Connected"}
+            {USING_MOCK_DATA ? "Mock Provider Active" : API_CONFIGURED ? "FastAPI API Connected" : "API Not Configured"}
           </span>
         </div>
 
