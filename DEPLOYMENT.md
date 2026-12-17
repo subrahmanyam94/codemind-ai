@@ -2,9 +2,10 @@
 
 ## 1. Supabase
 
-Supabase project: [codemind-ai](https://supabase.com/dashboard/project/jikbulqhrzefpeoocldi), region Mumbai (ap-south-1), project ref `jikbulqhrzefpeoocldi`. Both schema migrations are already applied:
+Supabase project: [codemind-ai](https://supabase.com/dashboard/project/jikbulqhrzefpeoocldi), region Mumbai (ap-south-1), project ref `jikbulqhrzefpeoocldi`. All three schema migrations are already applied:
 - `20261217000000_user_scoped_data.sql` creates user-owned profile, repository and review tables and enables RLS.
 - `20261217010000_restrict_anonymous_table_access.sql` removes app-table and identity-sequence privileges from anon/public and restricts authenticated table privileges to CRUD.
+- `20261217020000_enforce_repository_review_owner.sql` enforces same-user ownership between a repository and its related reviews.
 
 The project URL is `https://jikbulqhrzefpeoocldi.supabase.co`. Its publishable key is `sb_publishable_ita0i32yEgzjR38HLnq2-A_VM6Qbz4Z`; this key is intended for browser apps and relies on RLS. It is not a secret key.
 
