@@ -326,3 +326,29 @@ async def create_fix_pull_request(
             "files": committed,
             "state": pr["state"],
         }
+
+
+
+async def fetch_repository_file(owner: str, repo: str, path: str, token: str):
+    """Read one file from the authenticated user's selected repository."""
+    headers = {
+        "Accept": "application/vnd.github+json",
+        "Authorization": f"Bearer {token}",
+        "X-GitHub-Api-Version": "2022-11-28",
+        "User-Agent": "CodeMind-AI",
+    }
+    async with httpx.AsyncClient(timeout=25, follow_redirects=True) as client:
+        metadata = await _get_json(client, f"{GITHUB_API}/repos/{owner}/{repo}", headers)
+        branch = metadata["default_branch"]
+        data = await _get_json(
+            client,
+            f"{GITHUB_API}/repos/{owner}/{repo}/contents/{quote(path, safe='/')}?ref={quote(branch, safe='')}",
+            headers,
+        )
+    if data.get("encoding") != "base64":
+        raise HTTPException(status_code=422, detail="Selected file is not a supported text file.")
+    try:
+        content = base64.b64decode(data["content"]).decode("utf-8")
+    except (KeyError, ValueError, UnicodeDecodeError):
+        raise HTTPException(status_code=422, detail="Could not decode the selected source file.")
+    return {"content": content, "branch": branch}
