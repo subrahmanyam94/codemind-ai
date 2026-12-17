@@ -1,8 +1,4 @@
-import {
-  API_BASE_URL,
-  API_ENDPOINTS,
-  USING_MOCK_DATA,
-} from "./config";
+import { API_BASE_URL, API_ENDPOINTS, USING_MOCK_DATA } from "./config";
 import {
   mockDashboardHighlights,
   mockMemory,
@@ -37,25 +33,53 @@ export interface CodeReviewResponse {
   };
 }
 
-async function apiGet<T>(path: string, fallback: T): Promise<T> {
-  if (USING_MOCK_DATA) return fallback;
-  const response = await fetch(`${API_BASE_URL}${path}`, {
-    headers: { Accept: "application/json" },
-    cache: "no-store",
-  });
-  if (!response.ok) {
-    throw new Error(`Backend request failed (${response.status}). Check the API service.`);
-  }
-  return response.json() as Promise<T>;
+function authHeaders(accessToken: string): HeadersInit {
+  if (!accessToken) throw new Error("Your session has expired. Sign in again.");
+  return {
+    Accept: "application/json",
+    Authorization: `Bearer ${accessToken}`,
+  };
 }
 
-async function apiPost<T>(path: string, body: unknown): Promise<T> {
-  if (USING_MOCK_DATA) {
-    throw new Error("This action requires the live backend. Configure NEXT_PUBLIC_CODEMIND_API_URL.");
+export async function apiGet<T>(
+  path: string,
+  fallback: T,
+  accessToken: string,
+): Promise<T> {
+  if (USING_MOCK_DATA) return fallback;
+  if (!API_BASE_URL) {
+    throw new Error("Configure NEXT_PUBLIC_CODEMIND_API_URL to connect the CodeMind API.");
   }
+
+  const response = await fetch(`${API_BASE_URL}${path}`, {
+    headers: authHeaders(accessToken),
+    cache: "no-store",
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw new Error(data.detail || `Backend request failed (${response.status}).`);
+  }
+  return data as T;
+}
+
+export async function apiPost<T>(
+  path: string,
+  body: unknown,
+  accessToken: string,
+): Promise<T> {
+  if (USING_MOCK_DATA) {
+    throw new Error("This action requires the live backend. Disable mock mode and configure the API URL.");
+  }
+  if (!API_BASE_URL) {
+    throw new Error("Configure NEXT_PUBLIC_CODEMIND_API_URL to connect the CodeMind API.");
+  }
+
   const response = await fetch(`${API_BASE_URL}${path}`, {
     method: "POST",
-    headers: { "Content-Type": "application/json", Accept: "application/json" },
+    headers: {
+      ...authHeaders(accessToken),
+      "Content-Type": "application/json",
+    },
     body: JSON.stringify(body),
   });
   const data = await response.json().catch(() => ({}));
@@ -65,50 +89,21 @@ async function apiPost<T>(path: string, body: unknown): Promise<T> {
   return data as T;
 }
 
-export const getMetrics = () =>
-  apiGet<Metrics>(API_ENDPOINTS.metrics, mockMetrics);
+export const getMetrics = (token: string) =>
+  apiGet<Metrics>(API_ENDPOINTS.metrics, mockMetrics, token);
 
-export const getRepositories = () =>
-  apiGet<Repository[]>(API_ENDPOINTS.repositories, mockRepositories);
+export const getRepositories = (token: string) =>
+  apiGet<Repository[]>(API_ENDPOINTS.repositories, mockRepositories, token);
 
-export const getReviews = () =>
-  apiGet<Review[]>(API_ENDPOINTS.reviews, mockReviews);
+export const getReviews = (token: string) =>
+  apiGet<Review[]>(API_ENDPOINTS.reviews, mockReviews, token);
 
-export const getMemory = () =>
-  apiGet<MemorySnapshot>(API_ENDPOINTS.memory, mockMemory);
+export const getMemory = (token: string) =>
+  apiGet<MemorySnapshot>(API_ENDPOINTS.memory, mockMemory, token);
 
-export const getMemoryHighlights = () =>
-  apiGet<MemoryHighlight[]>(API_ENDPOINTS.memoryHighlights, mockDashboardHighlights);
-
-export const getDashboardHighlights = getMemoryHighlights;
-
-export const submitCodeReview = (
-  code: string,
-  language: string,
-  repository: string,
-) =>
-  apiPost<CodeReviewResponse>(API_ENDPOINTS.reviewCode, {
-    code,
-    language,
-    repository,
-  });
-
-export const approveConvention = (
-  convention: string,
-  language: string,
-  repository: string,
-) =>
-  apiPost<{ status: string; saved: boolean; message: string }>(
-    API_ENDPOINTS.approveConvention,
-    { convention, language, repository },
-  );
-
-export const rejectRecommendation = (
-  recommendation: string,
-  language: string,
-  repository: string,
-) =>
-  apiPost<{ status: string; saved: boolean; message: string }>(
-    API_ENDPOINTS.rejectRecommendation,
-    { recommendation, language, repository },
+export const getMemoryHighlights = (token: string) =>
+  apiGet<MemoryHighlight[]>(
+    API_ENDPOINTS.memoryHighlights,
+    mockDashboardHighlights,
+    token,
   );
