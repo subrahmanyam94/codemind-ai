@@ -1,5 +1,5 @@
 import type { Severity } from "@/lib/types";
-import { USING_MOCK_DATA } from "@/lib/config";
+import { API_CONFIGURED, USING_MOCK_DATA } from "@/lib/config";
 
 export function PageHeader({
   title,
@@ -23,7 +23,7 @@ export function PageHeader({
             className="inline-flex items-center gap-1.5 rounded-full border border-outline-variant bg-surface-container-high px-2.5 py-0.5 text-secondary"
           >
             <span
-              className={`size-1.5 rounded-full ${USING_MOCK_DATA ? "bg-warning" : "bg-success"
+              className={`size-1.5 rounded-full ${USING_MOCK_DATA || !API_CONFIGURED ? "bg-warning" : "bg-success"
                 }`}
               aria-hidden="true"
             />
@@ -31,7 +31,7 @@ export function PageHeader({
             <span className="text-label-sm">
               {USING_MOCK_DATA
                 ? "Sample Data · Mock Preview"
-                : "API Connected · Demo Fixtures"}
+                : API_CONFIGURED ? "API Connected · Personal Data" : "API Not Configured"}
             </span>
           </span>
         </div>
@@ -54,6 +54,7 @@ const SEVERITY_STYLES: Record<Severity, string> = {
   high: "bg-warning-container text-on-warning-container",
   medium: "bg-info-container text-on-info-container",
   low: "bg-success-container text-on-success-container",
+  none: "bg-surface-container-high text-on-surface-variant",
 };
 
 export const SEVERITY_TEXT: Record<Severity, string> = {
@@ -61,6 +62,7 @@ export const SEVERITY_TEXT: Record<Severity, string> = {
   high: "text-warning",
   medium: "text-info",
   low: "text-success",
+  none: "text-outline",
 };
 
 export function SeverityBadge({ severity, suffix }: { severity: Severity; suffix?: string }) {
