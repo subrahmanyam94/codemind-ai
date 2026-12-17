@@ -23,7 +23,7 @@ if __name__ == "__main__":
         print("2. Recalling test memory...")
 
         memories = recall_memories(
-            "What are the Python coding conventions?"
+            "What explicit Python coding standards has the team established or approved? Exclude AI-generated review findings and unapproved suggestions."
         )
 
         if memories:

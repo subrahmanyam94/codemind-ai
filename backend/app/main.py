@@ -3,7 +3,11 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 from app.groq_service import review_code
 import logging
-from app.hindsight_service import recall_memories, retain_memory
+from app.hindsight_service import (
+    recall_memories,
+    retain_approved_convention,
+    retain_rejected_recommendation,
+)
 
 app = FastAPI(
     title="CodeMind AI",
@@ -24,6 +28,16 @@ class CodeReviewRequest(BaseModel):
     language: str = Field(min_length=1, max_length=50)
     repository: str = Field(default="unknown", max_length=200)
 
+
+class ConventionApprovalRequest(BaseModel):
+    convention: str = Field(min_length=5, max_length=2000)
+    language: str = Field(min_length=1, max_length=50)
+    repository: str = Field(default="unknown", max_length=200)
+
+class RecommendationRejectionRequest(BaseModel):
+    recommendation: str = Field(min_length=5, max_length=2000)
+    language: str = Field(min_length=1, max_length=50)
+    repository: str = Field(default="unknown", max_length=200)
 # Demonstration data.
 # These records are fictional and are not live GitHub or Hindsight data.
 
@@ -302,13 +316,11 @@ def create_code_review(request: CodeReviewRequest):
     try:
         # Step 1: Recall relevant team conventions
         memories = recall_memories(
-            f"Relevant {request.language} coding conventions, "
-            f"best practices and previous review decisions "
-            f"for repository {request.repository}"
+        f"Approved coding conventions and developer-rejected review recommendations "
+        f"for {request.language} in repository {request.repository}"
         )
 
         memory_context = "\n".join(memories)
-
         # Step 2: Ask Groq to review using recalled memories
         result = review_code(
             code=request.code,
@@ -317,16 +329,7 @@ def create_code_review(request: CodeReviewRequest):
             memory_context=memory_context,
         )
 
-        # Step 3: Retain the review for future learning
-        retain_memory(
-            content=(
-                f"Repository: {request.repository}\n"
-                f"Language: {request.language}\n"
-                f"Review summary: {result.get('summary', '')}\n"
-                f"Findings: {result.get('findings', [])}"
-            ),
-            context="CodeMind AI code review result",
-        )
+       
 
         return {
             "status": "success",
@@ -345,3 +348,54 @@ def create_code_review(request: CodeReviewRequest):
             status_code=502,
             detail="AI code review failed. Check backend logs.",
         )
+@app.post("/api/v1/memory/approve")
+def approve_convention(request: ConventionApprovalRequest):
+    try:
+        content = (
+            f"Approved team convention for {request.language} "
+            f"in repository {request.repository}: "
+            f"{request.convention}"
+        )
+
+        result = retain_approved_convention(
+            content=content,
+            context="Developer-approved team coding convention",
+        )
+
+        return {
+            "status": "success",
+            **result,
+        }
+
+    except Exception:
+        logger.exception("Failed to save approved convention")
+        raise HTTPException(
+            status_code=502,
+            detail="Could not save approved convention.",
+        )
+@app.post("/api/v1/memory/reject")
+def reject_recommendation(request: RecommendationRejectionRequest):
+    try:
+        content = (
+            f"Recommendation rejected for {request.language} "
+            f"in repository {request.repository}: "
+            f"{request.recommendation}"
+        )
+
+        result = retain_rejected_recommendation(
+            content=content,
+            context="Developer-rejected code review recommendation",
+        )
+
+        return {
+            "status": "success",
+            **result,
+        }
+
+    except Exception:
+        logger.exception("Failed to save rejected recommendation")
+        raise HTTPException(
+            status_code=502,
+            detail="Could not save rejected recommendation.",
+        )
+  

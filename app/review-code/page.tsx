@@ -2,7 +2,14 @@
 "use client";
 
 import { useState } from "react";
-import { submitCodeReview, type CodeReviewResponse } from "@/lib/api";
+import {
+    type CodeReviewResponse,
+} from "@/lib/api";
+import {
+    submitCodeReview,
+    approveConvention,
+    rejectRecommendation,
+} from "@/lib/api";
 
 export default function ReviewCodePage() {
     const [code, setCode] = useState("");
@@ -10,8 +17,10 @@ export default function ReviewCodePage() {
     const [repository, setRepository] = useState("codemind-ai");
     const [result, setResult] = useState<CodeReviewResponse | null>(null);
     const [loading, setLoading] = useState(false);
+    const [approvingIndex, setApprovingIndex] = useState<number | null>(null);
+    const [approvedFindings, setApprovedFindings] = useState<number[]>([]);
     const [error, setError] = useState("");
-
+    const [rejectedFindings, setRejectedFindings] = useState<number[]>([]);
     async function handleReview() {
         if (!code.trim()) {
             setError("Please enter some code to review.");
@@ -21,7 +30,8 @@ export default function ReviewCodePage() {
         setLoading(true);
         setError("");
         setResult(null);
-
+        setApprovedFindings([]);
+        setRejectedFindings([]);
         try {
             const response = await submitCodeReview(code, language, repository);
             setResult(response);
@@ -32,6 +42,52 @@ export default function ReviewCodePage() {
         }
     }
 
+    async function handleApproveConvention(
+        convention: string,
+        index: number
+    ) {
+        setApprovingIndex(index);
+        setError("");
+
+        try {
+            await approveConvention(convention, language, repository);
+
+            setApprovedFindings((previous) => [...previous, index]);
+        } catch (err) {
+            setError(
+                err instanceof Error
+                    ? err.message
+                    : "Failed to approve convention."
+            );
+        } finally {
+            setApprovingIndex(null);
+        }
+    }
+
+    async function handleRejectRecommendation(
+        recommendation: string,
+        index: number
+    ) {
+        try {
+            setApprovingIndex(index);
+
+            await rejectRecommendation(
+                recommendation,
+                language,
+                repository
+            );
+
+            setRejectedFindings((previous) => [...previous, index]);
+        } catch (error) {
+            setError(
+                error instanceof Error
+                    ? error.message
+                    : "Failed to save rejection."
+            );
+        } finally {
+            setApprovingIndex(null);
+        }
+    }
     return (
         <main className="mx-auto max-w-5xl space-y-6 p-8">
             <div>
@@ -128,6 +184,35 @@ export default function ReviewCodePage() {
                                 <p className="text-sm text-muted-foreground">
                                     Recommendation: {finding.rule}
                                 </p>
+                                <button
+                                    onClick={() => handleApproveConvention(finding.rule, index)}
+                                    disabled={
+                                        approvingIndex === index ||
+                                        approvedFindings.includes(index)
+                                    }
+                                    className="rounded-md border px-4 py-2 text-sm font-medium disabled:opacity-50"
+                                >
+                                    {approvedFindings.includes(index)
+                                        ? "Convention Approved"
+                                        : approvingIndex === index
+                                            ? "Saving..."
+                                            : "Approve as Team Convention"}
+                                </button>
+                                <button
+
+                                    onClick={() =>
+                                        handleRejectRecommendation(finding.rule, index)
+                                    }
+                                    disabled={
+                                        approvingIndex === index ||
+                                        approvedFindings.includes(index) ||
+                                        rejectedFindings.includes(index)
+                                    }
+
+                                    className="ml-2 rounded-md border border-red-500 px-4 py-2 text-sm disabled:opacity-50"
+                                >
+                                    {rejectedFindings.includes(index) ? "Rejected" : "Reject"}
+                                </button>
                             </article>
                         ))
                     )}

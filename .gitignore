@@ -173,6 +173,11 @@ backend/.env
 # mkdocs/Zensical documentation
 /site
 
+
+.next/
+out/
+.vercel/
+
 # mypy
 .mypy_cache/
 .dmypy.json
