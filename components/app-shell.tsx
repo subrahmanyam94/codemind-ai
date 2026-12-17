@@ -70,7 +70,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <BrandMark />
             <div>
               <p className="font-heading text-title-md leading-tight">CodeMind AI</p>
-              <p className="font-mono text-mono-sm text-secondary">Hindsight v2.4</p>
+              <p className="font-mono text-mono-sm text-secondary">Personal Hindsight Memory</p>
             </div>
           </div>
 
@@ -113,7 +113,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </p>
           <div className="flex items-center justify-between border-t border-outline-variant pt-1">
             <span className="font-mono text-mono-sm text-outline">FastAPI Client</span>
-            <span className="text-label-sm text-info">Configured</span>
+            <span className={`text-label-sm ${API_CONFIGURED ? "text-info" : "text-warning"}`}>{API_CONFIGURED ? "Configured" : "Missing URL"}</span>
           </div>
           <form action="/auth/signout" method="post" className="border-t border-outline-variant pt-2">
             <button type="submit" className="flex w-full items-center gap-2 rounded-sm px-2 py-2 text-label-md text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface">
