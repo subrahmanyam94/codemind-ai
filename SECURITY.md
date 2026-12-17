@@ -6,6 +6,7 @@
 - FastAPI requires bearer tokens for user-data endpoints and verifies tokens against Supabase Auth's /auth/v1/user endpoint.
 - Database calls use the verified user's JWT and the publishable key; the backend does not use a service-role key.
 - RLS is enabled for profiles, repositories and reviews. Policies check auth.uid() = user_id for reads and writes, including USING and WITH CHECK on updates.
+- Anonymous/public table privileges are revoked; authenticated has only SELECT, INSERT, UPDATE and DELETE on these app tables. The reviews identity sequence is not usable by anon.
 - Hindsight bank IDs are derived from the authenticated Supabase user ID using SHA-256. Email addresses and client-provided user IDs do not choose the bank.
 - GitHub fine-grained tokens are passed per request and are not persisted by CodeMind.
 - AI-generated fixes are proposals; GitHub changes are opened as draft PRs and are never merged automatically.
