@@ -35,7 +35,7 @@ export async function updateSession(request: NextRequest) {
     const signIn = request.nextUrl.clone();
     signIn.pathname = "/login";
     signIn.searchParams.set("setup", "required");
-    return redirectWithSession(signIn, response);
+    return NextResponse.redirect(signIn);
   }
 
   let response = NextResponse.next({ request });
@@ -66,7 +66,7 @@ export async function updateSession(request: NextRequest) {
     const signIn = request.nextUrl.clone();
     signIn.pathname = "/login";
     signIn.searchParams.set("next", pathname + request.nextUrl.search);
-    return NextResponse.redirect(signIn);
+    return redirectWithSession(signIn, response);
   }
 
   if (authenticated && (pathname === "/login" || pathname === "/signup")) {
