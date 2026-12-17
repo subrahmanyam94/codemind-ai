@@ -3,6 +3,8 @@ import { getServerMemory } from "@/lib/api-server";
 import { PageHeader } from "@/components/ui";
 import { MemoryTabs } from "@/components/memory-tabs";
 
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = { title: "Hindsight Memory" };
 
 export default async function MemoryPage() {
