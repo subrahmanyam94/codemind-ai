@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { PageHeader, card } from "@/components/ui";
+import { USING_MOCK_DATA } from "@/lib/config";
 import { ConnectionCards } from "@/components/connection-cards";
 
 export const metadata: Metadata = { title: "Settings" };
@@ -16,7 +17,7 @@ export default function SettingsPage() {
     <>
       <PageHeader
         title="Settings"
-        description="External service connections and FastAPI backend integration configuration. Services are currently disconnected."
+        description="External service configuration. Provider connection controls are placeholders; backend credentials are configured through server environment variables."
       />
 
       <ConnectionCards />
@@ -31,7 +32,7 @@ export default function SettingsPage() {
             </p>
           </div>
           <span className="inline-flex items-center gap-1.5 self-start rounded-full bg-info-container px-2.5 py-0.5 text-label-sm text-on-info-container sm:self-auto">
-            Mock Provider Active
+            {USING_MOCK_DATA ? "Mock Provider Active" : "FastAPI API Connected"}
           </span>
         </div>
 
