@@ -456,8 +456,8 @@ async def analyze_repository(request: RepositoryAnalysisRequest):
                 )
             )
 
-            related_context = "\\n\\n".join(
-                f"FILE: {other['path']}\\nLANGUAGE: {other['language']}\\n"
+            related_context = "\n\n".join(
+                f"FILE: {other['path']}\nLANGUAGE: {other['language']}\n"
                 f"{other['content'][:3000]}"
                 for other in repository["files"]
                 if other["path"] != source["path"]
@@ -581,7 +581,7 @@ async def create_repository_fix_pr(request: FixPullRequestRequest):
             language=language,
             repository=f"{owner}/{repo}",
             finding=request.finding,
-            memory_context="\\n".join(memories),
+            memory_context="\n".join(memories),
         )
         if fixed_code.strip() == source["content"].strip():
             return {
@@ -595,8 +595,8 @@ async def create_repository_fix_pr(request: FixPullRequestRequest):
             files=[{"path": request.path, "content": fixed_code}],
             title=request.title,
             body=(
-                "## CodeMind AI proposed fix\\n\\n"
-                f"**Finding:** {request.finding}\\n\\n"
+                "## CodeMind AI proposed fix\n\n"
+                f"**Finding:** {request.finding}\n\n"
                 "This is an AI-generated draft. Review the diff and run tests before merging."
             ),
         )
