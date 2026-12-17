@@ -47,8 +47,8 @@ Environment variables:
 
 | Variable | Value |
 |---|---|
-| NEXT_PUBLIC_SUPABASE_URL | Supabase project URL |
-| NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY | Supabase publishable key |
+| NEXT_PUBLIC_SUPABASE_URL | https://jikbulqhrzefpeoocldi.supabase.co |
+| NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY | sb_publishable_ita0i32yEgzjR38HLnq2-A_VM6Qbz4Z |
 | NEXT_PUBLIC_CODEMIND_API_URL | Public backend origin |
 | NEXT_PUBLIC_USE_MOCK_DATA | false |
 
