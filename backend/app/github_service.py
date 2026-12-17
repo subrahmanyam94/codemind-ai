@@ -58,7 +58,7 @@ def parse_github_url(url: str) -> tuple[str, str]:
     if not match:
         raise HTTPException(
             status_code=400,
-            detail="Enter a valid public GitHub repository URL.",
+            detail="Enter a valid GitHub repository URL.",
         )
 
     owner, repo = match.groups()
@@ -154,6 +154,7 @@ async def inspect_repository(url: str, github_token: str | None = None):
         "url": data["html_url"],
         "default_branch": data["default_branch"],
         "stars": data["stargazers_count"],
+        "private": data.get("private", False),
         "languages": list(languages.keys()),
         "file_count": len(files),
         "files": files[:200],
@@ -165,6 +166,7 @@ async def fetch_repository_sources(
     url: str,
     max_files: int = 8,
     max_file_chars: int = 20_000,
+    github_token: str | None = None,
 ):
     """Fetch a bounded set of text source files from a public repository."""
     owner, repo = parse_github_url(url)
@@ -172,6 +174,8 @@ async def fetch_repository_sources(
         "Accept": "application/vnd.github+json",
         "User-Agent": "CodeMind-AI",
     }
+    if github_token:
+        headers["Authorization"] = f"Bearer {github_token}"
 
     async with httpx.AsyncClient(timeout=30, follow_redirects=True) as client:
         metadata = await _get_json(
