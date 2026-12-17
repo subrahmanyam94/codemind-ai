@@ -1,63 +1,68 @@
 # Deployment Guide
 
-This guide describes a deployment path for the Next.js frontend and FastAPI backend. A public deployment is not created by this repository alone; you must connect the repository to your hosting accounts and configure secrets there.
+## 1. Supabase
 
-## 1. Deploy the backend
+Create a Supabase project and apply supabase/migrations/20261217000000_user_scoped_data.sql. The migration creates user-owned profile, repository and review tables and enables RLS.
 
-A Python web host such as Render can run the FastAPI service.
+In Supabase Authentication settings:
+- Set Site URL to the frontend's production origin.
+- Add redirect URLs for http://localhost:3000/** and https://YOUR-FRONTEND-DOMAIN/**.
+- Enable email/password authentication.
+- Google is optional: enable the Google provider and configure the OAuth client ID and secret in Supabase.
 
-- Repository: `subrahmanyam94/codemind-ai`
-- Root directory: `backend`
+Copy the project URL and publishable key. Do not use a service-role or secret key in browser code.
+
+## 2. Backend
+
+Use a Python host such as Render:
+- Repository: subrahmanyam94/codemind-ai
+- Root directory: backend
 - Runtime: Python 3.12
-- Build command: `pip install -r requirements.txt`
-- Start command: `uvicorn app.main:app --host 0.0.0.0 --port $PORT`
+- Build: pip install -r requirements.txt
+- Start: uvicorn app.main:app --host 0.0.0.0 --port $PORT
 
-Set these environment variables in the backend host:
-
-| Variable | Value |
-|---|---|
-| `GROQ_API_KEY` | Secret Groq API key |
-| `GROQ_MODEL` | `openai/gpt-oss-120b` (optional; this is the code default) |
-| `HINDSIGHT_API_KEY` | Secret Hindsight API key |
-| `HINDSIGHT_BASE_URL` | `https://api.hindsight.vectorize.io` |
-| `CORS_ORIGINS` | Exact public frontend origin, e.g. `https://your-app.vercel.app` |
-
-Private repository access is supplied per request using a GitHub fine-grained token with access only to the selected repository. Enable HTTPS at the hosting provider. Do not place GitHub tokens in frontend environment variables or source code.
-
-After deployment, verify `https://YOUR-BACKEND-DOMAIN/health` returns JSON with `status: ok`.
-
-## 2. Deploy the frontend
-
-Import the same GitHub repository into Vercel.
-
-- Framework preset: Next.js
-- Root directory: repository root
-- Install command: `pnpm install --frozen-lockfile`
-- Build command: `pnpm build`
-
-Set the frontend environment variable:
+Set backend secrets/environment values in the hosting dashboard:
 
 | Variable | Value |
 |---|---|
-| `NEXT_PUBLIC_CODEMIND_API_URL` | Public backend origin, e.g. `https://your-api.onrender.com` |
+| GROQ_API_KEY | Secret Groq API key |
+| GROQ_MODEL | openai/gpt-oss-120b (optional) |
+| HINDSIGHT_API_KEY | Secret Hindsight API key |
+| HINDSIGHT_BASE_URL | https://api.hindsight.vectorize.io |
+| SUPABASE_URL | Supabase project URL |
+| SUPABASE_PUBLISHABLE_KEY | Supabase publishable key |
+| CORS_ORIGINS | Exact frontend origin |
 
-Redeploy after changing environment variables. Add the resulting Vercel origin to the backend's `CORS_ORIGINS`, then redeploy the backend.
+FastAPI validates tokens with Supabase Auth and calls PostgREST using the user's JWT. Do not configure a service-role key for this integration. GitHub tokens are request-scoped and are not stored by CodeMind.
 
-## 3. Production smoke test
+Verify https://YOUR-BACKEND-DOMAIN/health returns {"status":"ok"}.
 
-1. Open the frontend in a private/incognito browser window.
-2. Confirm the Repositories page loads.
-3. Connect a small public GitHub repository.
-4. Run analysis and verify findings are displayed.
-5. Test a non-sensitive approve/reject feedback action and confirm Hindsight retention succeeds.
-6. Inspect browser console and backend logs for CORS, API, or provider errors.
-7. Confirm no API keys appear in browser bundles, logs, screenshots, or the public repository.
+## 3. Frontend
 
-## 4. Submission links
+Import the repository into Vercel with Next.js and repository root.
 
-Record the final public URLs in `HACKATHON_SUBMISSION.md`:
-- Frontend URL
-- Backend health URL (optional for judges)
-- Demo video URL
+Environment variables:
 
-Do not use localhost links in the submission. Do not commit provider secrets. Private-repository support, authentication, and multi-tenant memory isolation are not part of this prototype.
+| Variable | Value |
+|---|---|
+| NEXT_PUBLIC_SUPABASE_URL | Supabase project URL |
+| NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY | Supabase publishable key |
+| NEXT_PUBLIC_CODEMIND_API_URL | Public backend origin |
+| NEXT_PUBLIC_USE_MOCK_DATA | false |
+
+Install command: pnpm install --no-frozen-lockfile
+Build command: pnpm build
+
+Add the production frontend origin to backend CORS_ORIGINS and redeploy the backend after changing it.
+
+## 4. Smoke test
+
+1. Confirm unauthenticated page access redirects to sign-in.
+2. Create two accounts and verify they cannot see each other's repositories or reviews.
+3. Connect a small public repo and run an analysis.
+4. Refresh and sign in again; confirm the result remains in that account's history.
+5. Approve a harmless convention in account A and confirm account B does not recall it.
+6. Test sign-out, email confirmation and password reset. Test Google only after provider configuration.
+7. Test private repository access and draft PR creation with a restricted fine-grained token.
+
+Rate limiting, audit logging, organization/team workspaces and a full production security review are not included in this prototype.
