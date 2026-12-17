@@ -2,7 +2,9 @@
 
 ## 1. Supabase
 
-Supabase project: [codemind-ai](https://supabase.com/dashboard/project/jikbulqhrzefpeoocldi), region Mumbai (ap-south-1), project ref `jikbulqhrzefpeoocldi`. The initial migration `supabase/migrations/20261217000000_user_scoped_data.sql` is already applied. It creates user-owned profile, repository and review tables and enables RLS.
+Supabase project: [codemind-ai](https://supabase.com/dashboard/project/jikbulqhrzefpeoocldi), region Mumbai (ap-south-1), project ref `jikbulqhrzefpeoocldi`. Both schema migrations are already applied:
+- `20261217000000_user_scoped_data.sql` creates user-owned profile, repository and review tables and enables RLS.
+- `20261217010000_restrict_anonymous_table_access.sql` removes app-table and identity-sequence privileges from anon/public and restricts authenticated table privileges to CRUD.
 
 The project URL is `https://jikbulqhrzefpeoocldi.supabase.co`. Its publishable key is `sb_publishable_ita0i32yEgzjR38HLnq2-A_VM6Qbz4Z`; this key is intended for browser apps and relies on RLS. It is not a secret key.
 
@@ -31,8 +33,8 @@ Set backend secrets/environment values in the hosting dashboard:
 | GROQ_MODEL | openai/gpt-oss-120b (optional) |
 | HINDSIGHT_API_KEY | Secret Hindsight API key |
 | HINDSIGHT_BASE_URL | https://api.hindsight.vectorize.io |
-| SUPABASE_URL | Supabase project URL |
-| SUPABASE_PUBLISHABLE_KEY | Supabase publishable key |
+| SUPABASE_URL | https://jikbulqhrzefpeoocldi.supabase.co |
+| SUPABASE_PUBLISHABLE_KEY | sb_publishable_ita0i32yEgzjR38HLnq2-A_VM6Qbz4Z |
 | CORS_ORIGINS | Exact frontend origin |
 
 FastAPI validates tokens with Supabase Auth and calls PostgREST using the user's JWT. Do not configure a service-role key for this integration. GitHub tokens are request-scoped and are not stored by CodeMind.
