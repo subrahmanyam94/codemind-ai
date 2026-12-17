@@ -119,23 +119,19 @@ async def _get_json(client: httpx.AsyncClient, url: str, headers: dict):
     return response.json()
 
 
-async def inspect_repository(url: str):
+async def inspect_repository(url: str, github_token: str | None = None):
     owner, repo = parse_github_url(url)
     headers = {
         "Accept": "application/vnd.github+json",
         "User-Agent": "CodeMind-AI",
     }
+    if github_token:
+        headers["Authorization"] = f"Bearer {github_token}"
 
     async with httpx.AsyncClient(timeout=25, follow_redirects=True) as client:
         data = await _get_json(
             client, f"{GITHUB_API}/repos/{owner}/{repo}", headers
         )
-        if data.get("private"):
-            raise HTTPException(
-                status_code=403,
-                detail="Private repositories require GitHub authentication.",
-            )
-
         languages = await _get_json(
             client, f"{GITHUB_API}/repos/{owner}/{repo}/languages", headers
         )
@@ -181,12 +177,6 @@ async def fetch_repository_sources(
         metadata = await _get_json(
             client, f"{GITHUB_API}/repos/{owner}/{repo}", headers
         )
-        if metadata.get("private"):
-            raise HTTPException(
-                status_code=403,
-                detail="Private repositories require GitHub authentication.",
-            )
-
         tree = await _get_json(
             client,
             f"{GITHUB_API}/repos/{owner}/{repo}/git/trees/"
