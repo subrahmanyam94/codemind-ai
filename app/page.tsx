@@ -8,7 +8,7 @@ export default async function DashboardPage() {
 
   const kpis = [
     {
-      label: "Total Pull Requests Reviewed",
+      label: "Code Reviews Completed",
       value: metrics.pullRequestsReviewed.toLocaleString("en-US"),
       note: `${metrics.pullRequestsTrend}`,
       noteClass: "text-success",
@@ -32,7 +32,7 @@ export default async function DashboardPage() {
       iconClass: "text-info",
     },
     {
-      label: "Learned Team Conventions",
+      label: "Personal Memory Items",
       value: String(metrics.learnedConventions),
       note: "Hindsight Memory",
       noteClass: "text-secondary",
@@ -133,8 +133,8 @@ export default async function DashboardPage() {
           </div>
 
           <div className={`${card} divide-y divide-outline-variant`}>
-            {highlights.map((h) => (
-              <div key={h.scope} className="flex flex-col gap-2 p-4">
+            {highlights.map((h, index) => (
+              <div key={`${h.scope}-${index}`} className="flex flex-col gap-2 p-4">
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-mono text-mono-sm text-secondary">{h.scope}</span>
                   <span className="text-label-sm tabular-nums text-on-surface-variant">{h.confidence > 0 ? `${h.confidence}% confidence` : "Personal memory"}</span>
