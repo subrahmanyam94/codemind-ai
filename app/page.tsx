@@ -3,6 +3,8 @@ import { Bug, BrainCircuit, FolderGit2, GitMerge, Play } from "lucide-react";
 import { getServerMemoryHighlights, getServerMetrics, getServerReviews } from "@/lib/api-server";
 import { InlineCode, PageHeader, SeverityBadge, buttonPrimary, buttonSecondary, card } from "@/components/ui";
 
+export const dynamic = "force-dynamic";
+
 export default async function DashboardPage() {
   const [metrics, reviews, highlights] = await Promise.all([getServerMetrics(), getServerReviews(), getServerMemoryHighlights()]);
 
