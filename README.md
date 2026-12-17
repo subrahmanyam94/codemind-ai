@@ -38,8 +38,9 @@ Configure Supabase Authentication > URL Configuration:
 The schema migrations are:
 - `supabase/migrations/20261217000000_user_scoped_data.sql` — user-owned tables and RLS policies.
 - `supabase/migrations/20261217010000_restrict_anonymous_table_access.sql` — removes app-table access from anon/public and limits authenticated SQL privileges to CRUD.
+- `supabase/migrations/20261217020000_enforce_repository_review_owner.sql` — enforces that a review can reference only a repository owned by the same user.
 
-Both migrations have been applied to the connected project.
+All three migrations have been applied to the connected project.
 
 ## Local development
 
