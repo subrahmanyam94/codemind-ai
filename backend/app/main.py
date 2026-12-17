@@ -8,6 +8,7 @@ import os
 from app.github_service import inspect_repository, fetch_repository_sources, parse_github_url, create_fix_pull_request, fetch_repository_file
 from app.hindsight_service import (
     recall_memories,
+    bank_id_for_repository,
     retain_approved_convention,
     retain_rejected_recommendation,
 )
@@ -343,7 +344,8 @@ def create_code_review(request: CodeReviewRequest):
         # Step 1: Recall relevant team conventions
         memories = recall_memories(
         f"Approved coding conventions and developer-rejected review recommendations "
-        f"for {request.language} in repository {request.repository}"
+        f"for {request.language} in repository {request.repository}",
+        bank_id=bank_id_for_repository(request.repository),
         )
 
         memory_context = "\n".join(memories)
@@ -386,6 +388,7 @@ def approve_convention(request: ConventionApprovalRequest):
         result = retain_approved_convention(
             content=content,
             context="Developer-approved team coding convention",
+            bank_id=bank_id_for_repository(request.repository),
         )
 
         return {
@@ -411,6 +414,7 @@ def reject_recommendation(request: RecommendationRejectionRequest):
         result = retain_rejected_recommendation(
             content=content,
             context="Developer-rejected code review recommendation",
+            bank_id=bank_id_for_repository(request.repository),
         )
 
         return {
@@ -446,6 +450,7 @@ async def analyze_repository(request: RepositoryAnalysisRequest):
                     recall_memories,
                     f"Approved coding conventions and rejected review recommendations "
                     f"for {language} in repository {repository['name']}",
+                    bank_id=bank_id_for_repository(repository["name"]),
                 )
                 memory_by_language[language] = "\n".join(memories)
 
@@ -574,6 +579,7 @@ async def create_repository_fix_pr(request: FixPullRequestRequest):
         memories = await run_in_threadpool(
             recall_memories,
             f"Approved conventions and rejected recommendations for {language} in {owner}/{repo}",
+            bank_id=bank_id_for_repository(f"{owner}/{repo}"),
         )
         fixed_code = await run_in_threadpool(
             generate_file_fix,
