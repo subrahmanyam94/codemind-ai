@@ -91,7 +91,7 @@ export function ReviewExplorer({ reviews, initialPr }: { reviews: Review[]; init
               </div>
               <p className="mt-1 text-body-sm text-on-surface-variant">
                 {selected.repository} · {selected.language} · {selected.findings.length}{" "}
-                {selected.findings.length === 1 ? "finding" : "findings"} matched against Hindsight team conventions
+                {selected.findings.length === 1 ? "finding" : "findings"} matched against your Hindsight memories
               </p>
             </div>
             <div className="self-start sm:self-auto">
