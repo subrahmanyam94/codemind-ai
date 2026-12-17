@@ -2,10 +2,10 @@ from fastapi import FastAPI, HTTPException
 from starlette.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
-from app.groq_service import review_code
+from app.groq_service import review_code, generate_file_fix
 import logging
 import os
-from app.github_service import inspect_repository, fetch_repository_sources
+from app.github_service import inspect_repository, fetch_repository_sources, parse_github_url, create_fix_pull_request, fetch_repository_file
 from app.hindsight_service import (
     recall_memories,
     retain_approved_convention,
@@ -33,10 +33,12 @@ class CodeReviewRequest(BaseModel):
 
 class RepositoryConnectRequest(BaseModel):
     url: str = Field(min_length=10, max_length=500)
+    github_token: str | None = Field(default=None, min_length=20, max_length=500)
 
 class RepositoryAnalysisRequest(BaseModel):
     url: str = Field(min_length=10, max_length=500)
     max_files: int = Field(default=8, ge=1, le=12)
+    github_token: str | None = Field(default=None, min_length=20, max_length=500)
 
 
 
@@ -49,6 +51,19 @@ class RecommendationRejectionRequest(BaseModel):
     recommendation: str = Field(min_length=5, max_length=2000)
     language: str = Field(min_length=1, max_length=50)
     repository: str = Field(default="unknown", max_length=200)
+
+class ProposedFixRequest(BaseModel):
+    code: str = Field(min_length=1, max_length=30000)
+    language: str = Field(min_length=1, max_length=50)
+    repository: str = Field(min_length=1, max_length=200)
+    finding: str = Field(min_length=5, max_length=4000)
+
+class FixPullRequestRequest(BaseModel):
+    url: str = Field(min_length=10, max_length=500)
+    github_token: str = Field(min_length=20, max_length=500)
+    path: str = Field(min_length=1, max_length=500)
+    title: str = Field(default="CodeMind AI proposed fix", min_length=5, max_length=250)
+    finding: str = Field(min_length=5, max_length=4000)
 # Demonstration data.
 # These records are fictional and are not live GitHub or Hindsight data.
 
@@ -328,7 +343,7 @@ def create_code_review(request: CodeReviewRequest):
         # Step 1: Recall relevant team conventions
         memories = recall_memories(
         f"Approved coding conventions and developer-rejected review recommendations "
-        f"for {request.language} in repository {request.repository}"
+        f"for {request.language} in repository {request.repository}",
         )
 
         memory_context = "\n".join(memories)
@@ -418,6 +433,7 @@ async def analyze_repository(request: RepositoryAnalysisRequest):
         repository = await fetch_repository_sources(
             request.url,
             max_files=request.max_files,
+            github_token=request.github_token,
         )
 
         review_results = []
@@ -440,12 +456,20 @@ async def analyze_repository(request: RepositoryAnalysisRequest):
                 )
             )
 
+            related_context = "\n\n".join(
+                f"FILE: {other['path']}\nLANGUAGE: {other['language']}\n"
+                f"{other['content'][:3000]}"
+                for other in repository["files"]
+                if other["path"] != source["path"]
+            )[:12000]
+
             review = await run_in_threadpool(
                 review_code,
                 code=numbered_code,
                 language=language,
                 repository=f"{repository['name']} ({source['path']})",
                 memory_context=memory_by_language[language],
+                repository_context=related_context,
             )
 
             review_results.append({
@@ -513,6 +537,72 @@ async def analyze_repository(request: RepositoryAnalysisRequest):
 
 @app.post("/api/v1/repositories/connect")
 async def connect_repository(request: RepositoryConnectRequest):
-    return await inspect_repository(request.url)
+    return await inspect_repository(request.url, request.github_token)
 
   
+
+
+@app.post("/api/v1/repositories/propose-fix")
+async def propose_file_fix(request: ProposedFixRequest):
+    """Generate a proposed full-file fix for developer review; does not write to GitHub."""
+    try:
+        fixed_code = await run_in_threadpool(
+            generate_file_fix,
+            code=request.code,
+            language=request.language,
+            repository=request.repository,
+            finding=request.finding,
+        )
+        return {
+            "status": "success",
+            "changed": fixed_code.strip() != request.code.strip(),
+            "fixed_code": fixed_code,
+            "requires_human_review": True,
+        }
+    except Exception:
+        logger.exception("Proposed fix generation failed")
+        raise HTTPException(status_code=502, detail="Could not generate a proposed fix.")
+
+
+@app.post("/api/v1/repositories/create-fix-pr")
+async def create_repository_fix_pr(request: FixPullRequestRequest):
+    """Generate a fix from the selected file and open a draft PR for human review."""
+    try:
+        owner, repo = parse_github_url(request.url)
+        source = await fetch_repository_file(owner, repo, request.path, request.github_token)
+        language = request.path.rsplit(".", 1)[-1]
+        memories = await run_in_threadpool(
+            recall_memories,
+            f"Approved conventions and rejected recommendations for {language} in {owner}/{repo}",
+        )
+        fixed_code = await run_in_threadpool(
+            generate_file_fix,
+            code=source["content"],
+            language=language,
+            repository=f"{owner}/{repo}",
+            finding=request.finding,
+            memory_context="\n".join(memories),
+        )
+        if fixed_code.strip() == source["content"].strip():
+            return {
+                "status": "no_change",
+                "message": "The model could not produce a safe change from the available context. No PR was created.",
+            }
+        result = await create_fix_pull_request(
+            owner=owner,
+            repo=repo,
+            token=request.github_token,
+            files=[{"path": request.path, "content": fixed_code}],
+            title=request.title,
+            body=(
+                "## CodeMind AI proposed fix\n\n"
+                f"**Finding:** {request.finding}\n\n"
+                "This is an AI-generated draft. Review the diff and run tests before merging."
+            ),
+        )
+        return {"status": "success", **result}
+    except HTTPException:
+        raise
+    except Exception:
+        logger.exception("GitHub fix PR creation failed")
+        raise HTTPException(status_code=502, detail="Could not create the draft pull request.")

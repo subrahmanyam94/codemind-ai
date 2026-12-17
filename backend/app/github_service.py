@@ -119,23 +119,19 @@ async def _get_json(client: httpx.AsyncClient, url: str, headers: dict):
     return response.json()
 
 
-async def inspect_repository(url: str):
+async def inspect_repository(url: str, github_token: str | None = None):
     owner, repo = parse_github_url(url)
     headers = {
         "Accept": "application/vnd.github+json",
         "User-Agent": "CodeMind-AI",
     }
+    if github_token:
+        headers["Authorization"] = f"Bearer {github_token}"
 
     async with httpx.AsyncClient(timeout=25, follow_redirects=True) as client:
         data = await _get_json(
             client, f"{GITHUB_API}/repos/{owner}/{repo}", headers
         )
-        if data.get("private"):
-            raise HTTPException(
-                status_code=403,
-                detail="Private repositories require GitHub authentication.",
-            )
-
         languages = await _get_json(
             client, f"{GITHUB_API}/repos/{owner}/{repo}/languages", headers
         )
@@ -181,12 +177,6 @@ async def fetch_repository_sources(
         metadata = await _get_json(
             client, f"{GITHUB_API}/repos/{owner}/{repo}", headers
         )
-        if metadata.get("private"):
-            raise HTTPException(
-                status_code=403,
-                detail="Private repositories require GitHub authentication.",
-            )
-
         tree = await _get_json(
             client,
             f"{GITHUB_API}/repos/{owner}/{repo}/git/trees/"
@@ -245,3 +235,120 @@ async def fetch_repository_sources(
         "truncated_tree": tree.get("truncated", False),
         "files": source_files,
     }
+
+
+
+async def create_fix_pull_request(
+    owner: str,
+    repo: str,
+    token: str,
+    files: list[dict],
+    title: str,
+    body: str,
+):
+    """Create a review branch and PR using a user-supplied, short-lived GitHub token."""
+    if not files:
+        raise ValueError("At least one proposed file change is required.")
+
+    headers = {
+        "Accept": "application/vnd.github+json",
+        "Authorization": f"Bearer {token}",
+        "X-GitHub-Api-Version": "2022-11-28",
+        "User-Agent": "CodeMind-AI",
+    }
+    async with httpx.AsyncClient(timeout=30, follow_redirects=True) as client:
+        repo_response = await client.get(f"{GITHUB_API}/repos/{owner}/{repo}", headers=headers)
+        if repo_response.status_code == 404:
+            raise HTTPException(status_code=404, detail="Repository not found or token lacks access.")
+        repo_response.raise_for_status()
+        metadata = repo_response.json()
+        if metadata.get("archived"):
+            raise HTTPException(status_code=409, detail="Cannot create a fix PR for an archived repository.")
+
+        branch = f"codemind/fix-{__import__('uuid').uuid4().hex[:8]}"
+        base = metadata["default_branch"]
+        ref_response = await client.get(
+            f"{GITHUB_API}/repos/{owner}/{repo}/git/ref/heads/{quote(base, safe='')}",
+            headers=headers,
+        )
+        ref_response.raise_for_status()
+        base_sha = ref_response.json()["object"]["sha"]
+
+        create_ref = await client.post(
+            f"{GITHUB_API}/repos/{owner}/{repo}/git/refs",
+            headers=headers,
+            json={"ref": f"refs/heads/{branch}", "sha": base_sha},
+        )
+        create_ref.raise_for_status()
+
+        committed = []
+        for item in files:
+            path = item["path"]
+            current = await client.get(
+                f"{GITHUB_API}/repos/{owner}/{repo}/contents/{quote(path, safe='/')}",
+                headers=headers,
+                params={"ref": base},
+            )
+            current.raise_for_status()
+            current_sha = current.json()["sha"]
+            import base64
+            encoded = base64.b64encode(item["content"].encode("utf-8")).decode("ascii")
+            write = await client.put(
+                f"{GITHUB_API}/repos/{owner}/{repo}/contents/{quote(path, safe='/')}",
+                headers=headers,
+                json={
+                    "message": f"CodeMind AI: propose fix for {path}",
+                    "content": encoded,
+                    "sha": current_sha,
+                    "branch": branch,
+                },
+            )
+            write.raise_for_status()
+            committed.append(path)
+
+        pr_response = await client.post(
+            f"{GITHUB_API}/repos/{owner}/{repo}/pulls",
+            headers=headers,
+            json={
+                "title": title[:250],
+                "head": branch,
+                "base": base,
+                "body": body,
+                "draft": True,
+            },
+        )
+        pr_response.raise_for_status()
+        pr = pr_response.json()
+        return {
+            "url": pr["html_url"],
+            "number": pr["number"],
+            "branch": branch,
+            "files": committed,
+            "state": pr["state"],
+        }
+
+
+
+async def fetch_repository_file(owner: str, repo: str, path: str, token: str):
+    """Read one file from the authenticated user's selected repository."""
+    headers = {
+        "Accept": "application/vnd.github+json",
+        "Authorization": f"Bearer {token}",
+        "X-GitHub-Api-Version": "2022-11-28",
+        "User-Agent": "CodeMind-AI",
+    }
+    async with httpx.AsyncClient(timeout=25, follow_redirects=True) as client:
+        metadata = await _get_json(client, f"{GITHUB_API}/repos/{owner}/{repo}", headers)
+        branch = metadata["default_branch"]
+        data = await _get_json(
+            client,
+            f"{GITHUB_API}/repos/{owner}/{repo}/contents/{quote(path, safe='/')}?ref={quote(branch, safe='')}",
+            headers,
+        )
+    if data.get("encoding") != "base64":
+        raise HTTPException(status_code=422, detail="Selected file is not a supported text file.")
+    try:
+        content = base64.b64decode(data["content"]).decode("utf-8")
+    except (KeyError, ValueError, UnicodeDecodeError):
+        raise HTTPException(status_code=422, detail="Could not decode the selected source file.")
+    return {"content": content, "branch": branch}
